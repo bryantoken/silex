@@ -381,11 +381,15 @@ export function getPath(obj: Record<string, unknown>, key: string): unknown {
   return key.split(".").reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], obj);
 }
 
+/** Cópia profunda de dados de configuração. JSON em vez de structuredClone porque valores
+ *  vindos de estado do Svelte ($state) são proxies, que o structuredClone recusa (DataCloneError). */
+const copiaJson = <T>(v: T): T => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
+
 export function setPath(obj: Record<string, unknown>, key: string, value: unknown): Record<string, unknown> {
-  const out = structuredClone(obj);
+  const out = copiaJson(obj);
   const parts = key.split(".");
   let cur = out as Record<string, unknown>;
   for (const p of parts.slice(0, -1)) cur = (cur[p] ??= {}) as Record<string, unknown>;
-  cur[parts[parts.length - 1]] = value;
+  cur[parts[parts.length - 1]] = copiaJson(value);
   return out;
 }
