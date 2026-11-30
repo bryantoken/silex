@@ -1,6 +1,7 @@
 mod chat;
 mod config;
 mod dialogs;
+mod docket;
 mod export;
 mod jev_home;
 mod mesa;
@@ -885,7 +886,11 @@ pub fn run() {
             native::mesa_read,
             native::mesa_save_settings,
             native::write_text_file,
-            native::create_file
+            native::create_file,
+            docket::docket_conectar,
+            docket::docket_esquecer,
+            docket::docket_chaves,
+            docket::docket_sincronizar
         ])
         .run(tauri::generate_context!())
         .expect("Erro ao executar a aplicação Silex");

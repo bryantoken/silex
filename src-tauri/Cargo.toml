@@ -35,6 +35,7 @@ wasmi = "2"
 reqwest = { version = "0.13", default-features = false, features = ["json", "native-tls", "http2", "charset", "system-proxy"] }
 keyring = "4"
 chrono = "0.4"
+sha2 = "0.10"
 docx-rs = "0.4"
 # Mesma versão que docx-rs/calamine já usam: lê o texto de .docx anexados ao chat
 zip = { version = "8.6", default-features = false, features = ["deflate"] }

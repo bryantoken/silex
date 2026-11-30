@@ -14,7 +14,9 @@ export type Field =
   | { key: string; type: "pairs"; label: string; desc?: string; columns: [string, string]; fields: [string, string] }
   | { key: string; type: "secret"; label: string; desc?: string; secret: "typesafe" | "anthropic" | "openai" | "gemini" }
   | { key: string; type: "action"; label: string; desc?: string; button: string; action: string }
-  | { key: string; type: "heading"; label: string; desc?: string };
+  | { key: string; type: "heading"; label: string; desc?: string }
+  /** Lista de conexões com projetos do Docket (chave no cofre de credenciais). */
+  | { key: string; type: "docket"; label: string; desc?: string };
 
 export type CorePlugin = {
   id: string;
@@ -269,6 +271,28 @@ export const CORE_PLUGINS: CorePlugin[] = [
       { key: "priceOut", type: "number", label: "Preço de saída (US$/milhão de tokens)", min: 0, max: 1000, step: 0.01 },
       { key: "jevPrice", type: "number", label: "Preço do Jev por pergunta (US$)", min: 0, max: 10, step: 0.0001 },
       { key: "fx", type: "number", label: "Cotação do dólar (R$)", desc: "0 = mostrar em dólar.", min: 0, max: 100, step: 0.01 },
+    ],
+  },
+  {
+    id: "docket",
+    name: "Docket",
+    origin: "—",
+    description:
+      "Liga pastas do cofre a projetos do Docket (gestão de demandas). Sincroniza ao abrir o cofre e depois de salvar, para a IA do Docket consultar as notas sem o Silex aberto.",
+    icon: "link",
+    defaults: { url: "", auto: true, conexoes: [] },
+    fields: [
+      {
+        key: "_d",
+        type: "heading",
+        label: "O que é enviado",
+        desc:
+          "Das pastas escolhidas e das notas que elas citam por [[link]] (um nível): caminho, propriedades, tags, títulos, links e o texto. O Docket guarda o texto cifrado e só a IA o abre, quando precisa. Pastas ocultas (.silex, .obsidian) nunca são lidas. Cada chave fica no Cofre de Credenciais do Windows.",
+      },
+      { key: "url", type: "text", label: "Endereço do Docket", placeholder: "https://docket.empresa.com" },
+      { key: "auto", type: "toggle", label: "Sincronizar sozinho", desc: "Ao abrir o cofre e 30 s depois de salvar uma nota." },
+      { key: "conexoes", type: "docket", label: "Projetos conectados" },
+      { key: "_s", type: "action", label: "Sincronizar agora", button: "Sincronizar", action: "docket-sync" },
     ],
   },
   {
