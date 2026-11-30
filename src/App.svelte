@@ -415,6 +415,7 @@
       ]);
       typesafeKey = await invoke<number>("secret_len", { name: "typesafe" });
       notes = await invoke<GraphNote[]>("index_vault");
+      docketAgendar(0);
     } catch (e) {
       fail(e);
     }
@@ -485,6 +486,15 @@
     return next;
   }
 
+  // Docket: sincroniza ao abrir o cofre e 30 s depois do último salvamento (em segundo plano, sem travar).
+  let docketTimer: ReturnType<typeof setTimeout> | undefined;
+  function docketAgendar(ms = 30_000) {
+    const d = pluginSettings<any>(config, "docket");
+    if (!enabledCore(config).has("docket") || !d.auto || !d.url || !d.conexoes?.length) return;
+    clearTimeout(docketTimer);
+    docketTimer = setTimeout(() => invoke("docket_sincronizar").catch(() => {}), ms);
+  }
+
   async function saveNow(path: string) {
     const doc = docs[path];
     if (!doc || doc.content === doc.saved) return;
@@ -493,6 +503,7 @@
     try {
       const note = await invoke<GraphNote>("save_note", { filePath: path, content: snapshot });
       doc.saved = snapshot;
+      docketAgendar();
       const i = notes.findIndex((n) => n.absolute_path === path);
       if (i >= 0) notes[i] = note;
       else notes.push(note);
@@ -1215,6 +1226,13 @@
       case "organizer-clear":
         await invoke("organizer_clear");
         return "Sugestões apagadas.";
+      case "docket-sync": {
+        const rs = await invoke<any[]>("docket_sincronizar");
+        if (!rs.length) return "Nada configurado: preencha o endereço e conecte um projeto.";
+        return rs
+          .map((r) => (r.ok ? `${r.projeto}: ${r.resultado.total} notas (+${r.resultado.enviados}, −${r.resultado.removidos})` : `${r.projeto}: ${r.erro}`))
+          .join(" · ");
+      }
     }
   }
 

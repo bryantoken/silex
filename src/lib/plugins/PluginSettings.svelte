@@ -2,6 +2,7 @@
   // Desenha as configurações de um plugin nativo a partir do esquema em registry.ts.
   import { invoke } from "@tauri-apps/api/core";
   import { getPath, setPath, type CorePlugin } from "./registry";
+  import DocketConexoes from "./DocketConexoes.svelte";
 
   type Props = {
     plugin: CorePlugin;
@@ -111,6 +112,12 @@
               {drafts[f.secret] === "" && secrets[f.secret] ? "Remover" : "Salvar"}
             </button>
           </div>
+        {:else if f.type === "docket"}
+          <DocketConexoes
+            url={String(getPath(value, "url") ?? "")}
+            conexoes={(getPath(value, f.key) as any[]) ?? []}
+            onchange={(c) => set(f.key, c)}
+          />
         {:else if f.type === "action"}
           <button class="btn-ghost" disabled={busy === f.key} onclick={() => run(f.key, f.action)}>{busy === f.key ? "…" : f.button}</button>
         {/if}

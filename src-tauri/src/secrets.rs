@@ -7,8 +7,13 @@ const SERVICE: &str = "silex";
 /// Nomes aceitos (evita que o frontend crie entradas arbitrárias no cofre).
 const NAMES: &[&str] = &["typesafe", "anthropic", "openai", "gemini"];
 
+/// Chaves do Docket: uma por projeto conectado, `docket-<prefixo de 12 hex>`.
+fn is_docket(name: &str) -> bool {
+    name.strip_prefix("docket-").is_some_and(|p| p.len() == 12 && p.bytes().all(|b| b.is_ascii_hexdigit()))
+}
+
 fn entry(name: &str) -> Result<keyring::Entry, String> {
-    if !NAMES.contains(&name) {
+    if !NAMES.contains(&name) && !is_docket(name) {
         return Err(format!("Chave desconhecida: {name}"));
     }
     keyring::Entry::new(SERVICE, name).map_err(|e| e.to_string())
