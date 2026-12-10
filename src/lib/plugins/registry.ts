@@ -25,14 +25,25 @@ export type CorePlugin = {
   origin: string;
   description: string;
   icon: string;
+  /** Plugin interno que só continua para quem já o usava: fora da lista para os demais */
+  legacy?: boolean;
   defaults: Record<string, unknown>;
   fields: Field[];
 };
 
-const jevNote =
-  "Ao perguntar, a busca e trechos das notas são enviados à TypeSafe (api.typesafe.ai). Pastas excluídas nunca são lidas nem enviadas. A chave fica no Cofre de Credenciais do Windows.";
-
 export const CORE_PLUGINS: CorePlugin[] = [
+  {
+    id: "home",
+    name: "Início",
+    origin: "—",
+    description: "Página inicial com busca, hora, notas recentes e atalhos para Notas, Galeria, Documentos e Silex AI.",
+    icon: "home",
+    defaults: { newTab: true, clock: true },
+    fields: [
+      { key: "newTab", type: "toggle", label: "Abrir o Início em toda aba nova", desc: "Desligado, a aba nova abre vazia; o Início continua no trilho." },
+      { key: "clock", type: "toggle", label: "Mostrar hora e data" },
+    ],
+  },
   {
     id: "rustview",
     name: "rustview",
@@ -108,116 +119,6 @@ export const CORE_PLUGINS: CorePlugin[] = [
     fields: [],
   },
   {
-    id: "jev-home",
-    name: "Jev Home",
-    origin: "Jev Home",
-    description: "Página inicial: descreva a nota com suas palavras e o Jev diz qual é, com a probabilidade de acerto.",
-    icon: "search",
-    defaults: {
-      model: "jev-1.13.0",
-      exclude: [],
-      newTab: true,
-      onStartup: false,
-      openIn: "same",
-      autoAsk: false,
-      autoDelay: 900,
-      broad: true,
-      localLimit: 40,
-      finalLimit: 40,
-      perChunk: 4,
-      excerptChars: 280,
-      indexChars: 4000,
-      maxSimilar: 8,
-      minSimilar: 0.01,
-      high: 0.8,
-    },
-    fields: [
-      { key: "_conn", type: "heading", label: "Conexão", desc: jevNote },
-      { key: "_key", type: "secret", label: "API key da TypeSafe", secret: "typesafe" },
-      { key: "_test", type: "action", label: "Testar Jev", button: "Testar", action: "jev-test" },
-      { key: "model", type: "text", label: "Modelo", desc: "Fixe a versão (ex.: jev-1.13.0) para as probabilidades não mudarem de escala; jev-latest acompanha a mais nova." },
-      { key: "_page", type: "heading", label: "Página inicial" },
-      { key: "newTab", type: "toggle", label: "Usar nas abas novas", desc: "Toda aba nova vazia abre a página inicial, como num navegador." },
-      { key: "onStartup", type: "toggle", label: "Abrir ao iniciar o Silex" },
-      { key: "openIn", type: "select", label: "Onde abrir a nota escolhida", desc: "Ctrl+Enter ou botão do meio abrem sempre em nova aba.", options: [["same", "Na mesma aba"], ["tab", "Em uma nova aba"]] },
-      { key: "_search", type: "heading", label: "Busca" },
-      { key: "autoAsk", type: "toggle", label: "Perguntar enquanto digito", desc: "Desligado, o Jev só responde com Enter (gasta menos chamadas)." },
-      { key: "autoDelay", type: "number", label: "Pausa antes de perguntar (ms)", min: 300, max: 5000 },
-      { key: "broad", type: "toggle", label: "Ler os títulos de todas as notas", desc: "Uma chamada a mais; acha a nota mesmo quando a busca não usa as palavras dela." },
-      { key: "finalLimit", type: "number", label: "Notas comparadas pelo Jev", min: 5, max: 250 },
-      { key: "localLimit", type: "number", label: "Candidatas da busca por palavras", min: 5, max: 250 },
-      { key: "perChunk", type: "number", label: "Candidatas por bloco de títulos", min: 1, max: 20 },
-      { key: "excerptChars", type: "number", label: "Trecho enviado de cada finalista (caracteres)", min: 0, max: 2000 },
-      { key: "indexChars", type: "number", label: "Caracteres indexados por nota", desc: "Vale depois de reindexar.", min: 500, max: 50000 },
-      { key: "maxSimilar", type: "number", label: "Máximo de parecidas", min: 0, max: 30 },
-      { key: "minSimilar", type: "number", label: "Probabilidade mínima das parecidas", min: 0, max: 1, step: 0.01 },
-      { key: "high", type: "number", label: "Alta confiança", desc: "A partir daqui a probabilidade fica verde.", min: 0, max: 1, step: 0.01 },
-      { key: "_privacy", type: "heading", label: "Privacidade" },
-      { key: "exclude", type: "list", label: "Pastas excluídas", desc: "Uma por linha, a partir da raiz do cofre. Use para credenciais, acessos, templates e anexos." },
-      { key: "_reindex", type: "action", label: "Reindexar notas", desc: "O índice se atualiza sozinho ao editar.", button: "Reindexar", action: "jev-home-reindex" },
-    ],
-  },
-  {
-    id: "jev-organizer",
-    name: "Jev Organizer",
-    origin: "Jev Organizer",
-    description: "Sugere pasta e propriedades (tags, link, autor, data, aliases) com o Jev. Você revisa e aplica; tudo vai para um log.",
-    icon: "zap",
-    defaults: {
-      model: "jev-1.13.0",
-      exclude: [],
-      maxChars: 6000,
-      tagLimit: 60,
-      linkLimit: 10,
-      authorLimit: 20,
-      aliasLimit: 8,
-      authors: [],
-      keys: { tags: "tags", link: "link", author: "author", date: "date", aliases: "aliases" },
-      features: { move: true, tags: true, link: true, author: true, date: true, aliases: true },
-      minShow: 0.5,
-      high: 0.8,
-      maxPerScan: 100,
-      concurrency: 3,
-      onlyEmpty: false,
-      logPath: "Jev/Log de ajustes.md",
-    },
-    fields: [
-      { key: "_conn", type: "heading", label: "Conexão", desc: jevNote },
-      { key: "_key", type: "secret", label: "API key da TypeSafe", secret: "typesafe" },
-      { key: "_test", type: "action", label: "Testar Jev", button: "Testar", action: "jev-test" },
-      { key: "model", type: "text", label: "Modelo" },
-      { key: "_what", type: "heading", label: "O que analisar" },
-      { key: "exclude", type: "list", label: "Pastas excluídas", desc: "Uma por linha." },
-      { key: "onlyEmpty", type: "toggle", label: "Só notas sem propriedades" },
-      { key: "maxPerScan", type: "number", label: "Máximo de notas por análise", min: 1, max: 5000 },
-      { key: "concurrency", type: "number", label: "Chamadas em paralelo", min: 1, max: 8 },
-      { key: "maxChars", type: "number", label: "Caracteres do texto enviados", min: 500, max: 60000 },
-      { key: "_sugg", type: "heading", label: "Sugestões" },
-      { key: "features.move", type: "toggle", label: "Mover para outra pasta" },
-      { key: "features.tags", type: "toggle", label: "Tags" },
-      { key: "features.link", type: "toggle", label: "Links" },
-      { key: "features.author", type: "toggle", label: "Autores" },
-      { key: "features.date", type: "toggle", label: "Data" },
-      { key: "features.aliases", type: "toggle", label: "Aliases" },
-      { key: "minShow", type: "number", label: "Probabilidade mínima para mostrar", min: 0, max: 1, step: 0.01 },
-      { key: "high", type: "number", label: "Alta confiança", min: 0, max: 1, step: 0.01 },
-      { key: "tagLimit", type: "number", label: "Tags avaliadas uma a uma", min: 5, max: 250 },
-      { key: "linkLimit", type: "number", label: "Máximo de links por nota", min: 0, max: 40 },
-      { key: "authorLimit", type: "number", label: "Máximo de autores avaliados", min: 0, max: 60 },
-      { key: "aliasLimit", type: "number", label: "Máximo de aliases avaliados", min: 0, max: 20 },
-      { key: "authors", type: "list", label: "Autores conhecidos", desc: "Um por linha." },
-      { key: "_keys", type: "heading", label: "Nomes das propriedades" },
-      { key: "keys.tags", type: "text", label: "Tags" },
-      { key: "keys.link", type: "text", label: "Links" },
-      { key: "keys.author", type: "text", label: "Autores" },
-      { key: "keys.date", type: "text", label: "Data" },
-      { key: "keys.aliases", type: "text", label: "Aliases" },
-      { key: "_log", type: "heading", label: "Log" },
-      { key: "logPath", type: "text", label: "Nota de log" },
-      { key: "_clear", type: "action", label: "Limpar sugestões pendentes", button: "Limpar", action: "organizer-clear" },
-    ],
-  },
-  {
     id: "mesa",
     name: "Mesa",
     origin: "Mesa",
@@ -275,6 +176,7 @@ export const CORE_PLUGINS: CorePlugin[] = [
   },
   {
     id: "docket",
+    legacy: true,
     name: "Docket",
     origin: "—",
     description:
@@ -360,10 +262,42 @@ export const CORE_PLUGINS: CorePlugin[] = [
   },
 ];
 
-export const DEFAULT_CORE = ["rustview", "excel-paste", "templater", "numerals", "export", "canvas", "excalidraw", "chat"];
+export const DEFAULT_CORE = ["home", "rustview", "excel-paste", "templater", "numerals", "export", "canvas", "excalidraw", "chat"];
+
+/**
+ * Plugins que chegaram depois de muita gente já ter a lista salva: entram ligados
+ * para todos, a não ser que a pessoa os desligue (fica "-id" na lista).
+ */
+const ADDED_LATER = ["home"];
 
 export function enabledCore(cfg: VaultConfig): Set<string> {
-  return new Set(cfg.core_plugins ?? DEFAULT_CORE);
+  const list = cfg.core_plugins ?? DEFAULT_CORE;
+  const on = new Set(list.filter((id) => !id.startsWith("-")));
+  for (const id of ADDED_LATER) if (!list.includes(`-${id}`)) on.add(id);
+  return on;
+}
+
+/** Nova lista de plugins nativos ao ligar/desligar um deles. */
+export function toggledCore(cfg: VaultConfig, id: string, enable: boolean): string[] {
+  const next = new Set(enabledCore(cfg));
+  if (enable) next.add(id);
+  else next.delete(id);
+  const out = [...next];
+  for (const later of ADDED_LATER) if (!next.has(later)) out.push(`-${later}`);
+  return out;
+}
+
+/**
+ * Plugins nativos que aparecem em Configurações. Um plugin `legacy` (o Docket,
+ * sistema interno) só aparece para quem já o usa: ativo ou com algo configurado.
+ */
+export function listedCore(cfg: VaultConfig): CorePlugin[] {
+  const on = enabledCore(cfg);
+  return CORE_PLUGINS.filter((p) => {
+    if (!p.legacy || on.has(p.id)) return true;
+    const saved = (cfg.plugin_settings?.[p.id] ?? {}) as Record<string, unknown>;
+    return Object.values(saved).some((v) => (Array.isArray(v) ? v.length > 0 : typeof v === "string" ? v.trim() !== "" : false));
+  });
 }
 
 export function pluginSettings<T = Record<string, unknown>>(cfg: VaultConfig, id: string): T {

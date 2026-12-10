@@ -3,18 +3,17 @@ mod config;
 mod dialogs;
 mod docket;
 mod export;
-mod jev_home;
 mod mesa;
 mod native;
 mod net;
 mod numerals;
-mod organizer;
 mod pages;
 mod plugins;
 mod rustview;
 mod search;
 mod secrets;
 mod templater;
+mod thumbs;
 
 use config::{SavedVault, VaultConfig};
 use pages::Page;
@@ -25,7 +24,6 @@ use serde_json::Value;
 use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicU64};
 use std::sync::{Mutex, RwLock};
 use std::thread;
 use std::time::Instant;
@@ -38,11 +36,6 @@ pub struct VaultState {
     /// Metadados de cada nota (caminho absoluto → página), base do rustview
     pages: RwLock<HashMap<String, Page>>,
     plugins: RwLock<PluginHost>,
-    /// Índice do Jev Home (montado sob demanda)
-    jev: RwLock<Option<jev_home::Index>>,
-    jev_version: AtomicU64,
-    organizer_cancel: AtomicBool,
-    organizer_running: AtomicBool,
 }
 
 #[derive(Serialize, Debug, Clone)]
@@ -193,7 +186,6 @@ fn open_vault(app: AppHandle, vault_path: String, state: State<VaultState>) -> R
     let cfg = config::load_vault(&root);
     state.plugins.write().map_err(err)?.reload(&root, &cfg.plugins);
     state.pages.write().map_err(err)?.clear();
-    *state.jev.write().map_err(err)? = None;
     *state.root.lock().map_err(err)? = Some(root.clone());
     Ok(OpenedVault { tree: read_tree_at(&root), config: cfg })
 }
@@ -280,7 +272,6 @@ fn read_note(file_path: String, state: State<VaultState>) -> Res<String> {
 pub(crate) fn reindex_note(state: &State<VaultState>, root: &Path, path: &Path, content: &str) -> Res<Note> {
     state.search.upsert(path, content)?;
     let page = pages::parse_page(path, root, content);
-    native::jev_touch(state, root, &page, content);
     let note = Note::from((&page, root));
     state.pages.write().map_err(err)?.insert(page.path.clone(), page);
     Ok(note)
@@ -288,9 +279,28 @@ pub(crate) fn reindex_note(state: &State<VaultState>, root: &Path, path: &Path, 
 
 pub(crate) fn forget_note(state: &State<VaultState>, path: &Path) -> Res<()> {
     state.search.remove(path)?;
-    native::jev_drop(state, path);
     state.pages.write().map_err(err)?.remove(&*path.to_string_lossy());
     Ok(())
+}
+
+/// Tamanho (bytes) e data de modificação (ms desde 1970) de arquivos do cofre,
+/// para a vista Documentos. Caminhos fora do cofre ou inexistentes viram None.
+#[tauri::command(async)]
+fn files_meta(paths: Vec<String>, state: State<VaultState>) -> Res<Vec<Option<(u64, u64)>>> {
+    let root = vault_root(&state)?;
+    Ok(paths
+        .iter()
+        .map(|p| {
+            let path = ensure_inside(&root, Path::new(p)).ok()?;
+            let meta = fs::metadata(path).ok()?;
+            let modified = meta
+                .modified()
+                .ok()
+                .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                .map_or(0, |d| d.as_millis() as u64);
+            Some((meta.len(), modified))
+        })
+        .collect())
 }
 
 /// Salva a nota e devolve seus metadados atualizados (links/tags para backlinks e grafo).
@@ -428,7 +438,6 @@ fn relocate(state: &State<VaultState>, root: &Path, moves: &[(PathBuf, PathBuf)]
             pages.insert(page.path.clone(), page.clone());
         }
     }
-    native::jev_relocate(state, root, &removed, &parsed);
     Ok(())
 }
 
@@ -464,7 +473,6 @@ fn delete_paths(paths: Vec<String>, state: State<VaultState>) -> Res<()> {
             pages.remove(&*p.to_string_lossy());
         }
         drop(pages);
-        native::jev_relocate(&state, &root, &gone, &[]);
     }
     Ok(())
 }
@@ -808,10 +816,6 @@ pub fn run() {
             search: SearchIndex::new().expect("Falha ao criar o índice de busca"),
             pages: RwLock::new(HashMap::new()),
             plugins: RwLock::new(PluginHost::default()),
-            jev: RwLock::new(None),
-            jev_version: AtomicU64::new(0),
-            organizer_cancel: AtomicBool::new(false),
-            organizer_running: AtomicBool::new(false),
         })
         .invoke_handler(tauri::generate_handler![
             list_vaults,
@@ -822,6 +826,8 @@ pub fn run() {
             search_vault,
             read_note,
             save_note,
+            files_meta,
+            thumbs::thumbnail,
             create_note,
             create_folder,
             rename_path,
@@ -856,15 +862,6 @@ pub fn run() {
             native::set_secret,
             native::jev_test,
             native::llm_test,
-            native::jev_home_local,
-            native::jev_home_find,
-            native::jev_home_reindex,
-            native::organizer_scan,
-            native::organizer_cancel,
-            native::organizer_list,
-            native::organizer_apply,
-            native::organizer_dismiss,
-            native::organizer_clear,
             native::templater_list,
             native::templater_render,
             native::templater_for_folder,

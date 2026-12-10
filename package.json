@@ -1,6 +1,6 @@
 {
   "name": "silex",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Silex: editor de notas em Markdown, rápido e leve, feito em Rust (Tauri + Svelte)",
   "author": "Bryan Zucolotto Borges",
   "type": "module",

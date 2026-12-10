@@ -47,6 +47,9 @@
   import { relaunch } from "@tauri-apps/plugin-process";
   import VaultPicker, { type SavedVault } from "./lib/components/VaultPicker.svelte";
   import GraphView, { type GraphNote } from "./lib/components/GraphView.svelte";
+  import Gallery from "./lib/views/Gallery.svelte";
+  import Documents from "./lib/views/Documents.svelte";
+  import Home from "./lib/views/Home.svelte";
   import MediaView from "./lib/viewers/MediaView.svelte";
   import PdfView from "./lib/viewers/PdfView.svelte";
   import SheetView from "./lib/viewers/SheetView.svelte";
@@ -65,8 +68,6 @@
   import ChatPanel, { type ChatSettings } from "./lib/plugins/ChatPanel.svelte";
   import { chatStore } from "./lib/plugins/chat.svelte";
   import type { LinkTarget } from "./lib/editor/context";
-  import JevHome from "./lib/plugins/JevHome.svelte";
-  import Organizer from "./lib/plugins/Organizer.svelte";
   import Mesa from "./lib/plugins/mesa/Mesa.svelte";
   import type { Settings as MesaSettings } from "./lib/plugins/mesa/core";
   import { enabledCore, pluginSettings } from "./lib/plugins/registry";
@@ -79,11 +80,12 @@
   type Doc = { content: string; saved: string };
 
   const GRAPH = "silex:graph";
-  const HOME = "silex:home";
-  const ORGANIZER = "silex:organizer";
   const MESA = "silex:mesa";
-  const VIEW_TITLES: Record<string, string> = { [GRAPH]: "Grafo", [HOME]: "Início", [ORGANIZER]: "Jev Organizer", [MESA]: "Mesa" };
-  const VIEW_ICONS: Record<string, string> = { [GRAPH]: "graph", [HOME]: "search", [ORGANIZER]: "zap", [MESA]: "clipboard" };
+  const GALLERY = "silex:gallery";
+  const DOCS = "silex:documents";
+  const HOME = "silex:home";
+  const VIEW_TITLES: Record<string, string> = { [GRAPH]: "Grafo", [MESA]: "Mesa", [GALLERY]: "Galeria", [DOCS]: "Documentos", [HOME]: "Início" };
+  const VIEW_ICONS: Record<string, string> = { [GRAPH]: "graph", [MESA]: "clipboard", [GALLERY]: "photos", [DOCS]: "files", [HOME]: "home" };
   const isView = (p: string | null) => !!p && p.startsWith("silex:");
   const AUTOSAVE_MS = 1000;
   const SEARCH_DEBOUNCE_MS = 120;
@@ -91,7 +93,7 @@
     theme: "",
     snippets: [],
     plugins: [],
-    accent_hue: 220,
+    accent_hue: 214,
     color_scheme: "dark",
     font_size: 16,
     line_width: 720,
@@ -165,8 +167,6 @@
 
   // ---------- Plugins nativos ----------
   let core = $derived(enabledCore(config));
-  let jevHomeCfg = $derived(pluginSettings<any>(config, "jev-home"));
-  let organizerCfg = $derived(pluginSettings<any>(config, "jev-organizer"));
   let templaterCfg = $derived(pluginSettings<any>(config, "templater"));
   let excalidrawCfg = $derived(pluginSettings<any>(config, "excalidraw"));
   let exportCfg = $derived(pluginSettings<any>(config, "export"));
@@ -175,7 +175,8 @@
 
   // ---------- Chat ----------
   // O painel só existe enquanto está aberto (nada do chat fica em memória fechado)
-  let chatMode = $state<"closed" | "popup" | "side">("closed");
+  // "full" = Silex AI em tela cheia (aberto pelo Início); não fica salvo como modo preferido
+  let chatMode = $state<"closed" | "popup" | "side" | "full">("closed");
   let chatWidth = $state(420);
   function lastChatMode(): "popup" | "side" {
     try {
@@ -184,9 +185,9 @@
       return "popup";
     }
   }
-  function setChatMode(m: "closed" | "popup" | "side") {
+  function setChatMode(m: "closed" | "popup" | "side" | "full") {
     chatMode = m;
-    if (m !== "closed") {
+    if (m === "popup" || m === "side") {
       try {
         localStorage.setItem("silex.chat.mode", m);
       } catch {}
@@ -207,7 +208,6 @@
     handle.addEventListener("pointermove", move);
     handle.addEventListener("pointerup", up);
   }
-  let typesafeKey = $state(0);
   let settingsFocus = $state<string | null>(null);
   let promptState = $state<{ title: string; prompts: TplPrompt[]; resolve: (a: string[] | null) => void } | null>(null);
   let mesaCapture = $state<{ text: string; source: string | null; n: number } | null>(null);
@@ -389,19 +389,17 @@
       } catch {
         recent = [];
       }
-      const cfgCore = enabledCore(config);
-      const home = cfgCore.has("jev-home") && pluginSettings<any>(config, "jev-home").onStartup;
-      // Abas fixadas voltam ao reabrir o cofre
+      // Abas fixadas voltam ao reabrir o cofre (vistas que não existem mais, como as do Jev, ficam de fora)
       const pinnedPaths = loadPinned(opened.tree.path);
       const restored: Tab[] = [];
       for (const p of pinnedPaths) {
-        if (!isView(p) && !treeHas(opened.tree, p)) continue;
+        if (isView(p) ? !(p in VIEW_TITLES) : !treeHas(opened.tree, p)) continue;
         if (!isView(p) && fileKind(p) === "markdown") await ensureDoc(p).catch(() => {});
         restored.push({ id: nextTabId++, history: [p], index: 0, pinned: true });
       }
-      const first: Tab = { id: nextTabId++, history: home ? [HOME] : [], index: home ? 0 : -1 };
+      const first = blankTab(opened.config);
       tabs = [...restored, first];
-      activeId = restored.length && !home ? restored[0].id : first.id;
+      activeId = restored.length ? restored[0].id : first.id;
       closedTabs = [];
       query = "";
       hits = [];
@@ -413,7 +411,6 @@
         invoke<PluginInfo[]>("list_plugins"),
         invoke<Appearance>("list_appearance"),
       ]);
-      typesafeKey = await invoke<number>("secret_len", { name: "typesafe" });
       notes = await invoke<GraphNote[]>("index_vault");
       docketAgendar(0);
     } catch (e) {
@@ -794,6 +791,35 @@
     }
   }
 
+  /**
+   * Duplica uma nota na mesma pasta: "Nome duplicata1", "Nome duplicata2"...
+   * Duplicar uma duplicata continua a sequência do original. Leva as edições
+   * ainda não salvas. Desenhos (.excalidraw.md) mantêm a extensão dupla.
+   */
+  async function duplicateNote(path: string) {
+    try {
+      const drawing = /\.excalidraw\.md$/i.test(path);
+      const name = baseName(path).replace(drawing ? /\.excalidraw\.md$/i : /\.md$/i, "");
+      const base = name.replace(/ duplicata\d+$/, "");
+      const dir = dirOf(path);
+      const taken = new Set(files.filter((f) => dirOf(f.path) === dir).map((f) => f.name.toLowerCase()));
+      let n = 1;
+      while (taken.has(`${base} duplicata${n}${drawing ? ".excalidraw" : ""}.md`.toLowerCase())) n++;
+      const content = docs[path]?.content ?? (await invoke<string>("read_note", { filePath: path }));
+      const copy = await invoke<string>("create_note", { folder: dir, name: `${base} duplicata${n}${drawing ? ".excalidraw" : ""}` });
+      await invoke("save_note", { filePath: copy, content });
+      await refreshTree(false);
+      reveal(copy);
+      invoke<GraphNote[]>("index_vault")
+        .then((x) => (notes = x))
+        .catch(fail);
+      await openFile(copy);
+      notify(`Duplicada como “${stem(copy).replace(/\.excalidraw$/i, "")}”.`);
+    } catch (e) {
+      fail(e);
+    }
+  }
+
   async function newFolder(parent?: string) {
     if (!tree) return;
     try {
@@ -1019,6 +1045,77 @@
     else openFile(node.path);
   }
 
+  // ---------- Seleção por área (arrastar no vazio da árvore, como na área de trabalho) ----------
+  // Coordenadas no espaço do conteúdo rolável do .sx-sidebar-body. Ctrl/Shift somam à seleção.
+  let marquee = $state<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
+
+  function startMarquee(e: PointerEvent) {
+    const body = e.currentTarget as HTMLElement;
+    if (e.button !== 0 || (e.target as HTMLElement).closest(".sx-tree-row, .sx-tree-rename, input")) return;
+    e.preventDefault();
+    // Posições lidas a cada movimento: a barra "N selecionados" aparece no meio
+    // do arrasto e empurra a lista para baixo
+    const at = (ev: PointerEvent) => {
+      const box = body.getBoundingClientRect();
+      return {
+        x: Math.max(0, Math.min(body.clientWidth, ev.clientX - box.left)),
+        y: Math.max(0, Math.min(body.scrollHeight, ev.clientY - box.top + body.scrollTop)),
+      };
+    };
+    const p0 = at(e);
+    const base = e.ctrlKey || e.metaKey || e.shiftKey ? new Set(picked) : new Set<string>();
+    const rowsNow = () => {
+      const box = body.getBoundingClientRect();
+      return [...body.querySelectorAll<HTMLElement>(".sx-tree-row[data-path]")].map((el) => {
+        const r = el.getBoundingClientRect();
+        return { path: el.dataset.path!, top: r.top - box.top + body.scrollTop, bottom: r.bottom - box.top + body.scrollTop, left: r.left - box.left, right: r.right - box.left };
+      });
+    };
+    let moved = false;
+    let last = e;
+    let scroller = 0;
+    const update = (ev: PointerEvent) => {
+      const p = at(ev);
+      if (!moved && Math.hypot(p.x - p0.x, p.y - p0.y) < 4) return;
+      moved = true;
+      marquee = { x0: p0.x, y0: p0.y, x1: p.x, y1: p.y };
+      const top = Math.min(p0.y, p.y), bottom = Math.max(p0.y, p.y);
+      const left = Math.min(p0.x, p.x), right = Math.max(p0.x, p.x);
+      picked.clear();
+      for (const x of base) picked.add(x);
+      for (const r of rowsNow()) if (r.bottom > top && r.top < bottom && r.right > left && r.left < right) picked.add(r.path);
+    };
+    // Perto da borda de cima/baixo a lista rola sozinha
+    const tickScroll = () => {
+      const box = body.getBoundingClientRect();
+      const y = last.clientY;
+      const dy = y < box.top + 24 ? -12 : y > box.bottom - 24 ? 12 : 0;
+      if (dy && moved) {
+        body.scrollTop += dy;
+        update(last);
+      }
+      scroller = requestAnimationFrame(tickScroll);
+    };
+    scroller = requestAnimationFrame(tickScroll);
+    const move = (ev: PointerEvent) => {
+      last = ev;
+      update(ev);
+    };
+    const up = () => {
+      cancelAnimationFrame(scroller);
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      marquee = null;
+      if (!moved && !base.size) {
+        // Clique simples no vazio: limpa a seleção
+        picked.clear();
+        selectedFolder = null;
+      }
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  }
+
   let movePick = $state<string[] | null>(null);
   /** Destinos de "Mover para…". O caminho fica numa constante local: a paleta
    *  fecha (movePick = null) antes de executar o item escolhido. */
@@ -1185,13 +1282,49 @@
     tab.index = tab.history.length - 1;
   }
 
-  /** Abre (ou foca) uma vista especial: grafo, Jev Home, Organizer, Mesa. */
+  /** Abre (ou foca) uma vista especial: grafo, Mesa. */
   function openView(v: string, reuse = true) {
     const existing = reuse ? tabs.find((t) => pathOf(t) === v) : undefined;
     if (existing) activeId = existing.id;
-    else openFile(v, pathOf(activeTab) !== null && pathOf(activeTab) !== HOME);
+    else openFile(v, pathOf(activeTab) !== null);
   }
   const openGraph = () => openView(GRAPH);
+
+  // Galeria (imagens) e Documentos (o que não é nota nem imagem), a partir da árvore já carregada
+  const libItem = (f: FileNode) => ({ path: f.path, rel: relative(f.path).replace(/\\/g, "/"), name: f.name });
+  let homeCfg = $derived(pluginSettings<any>(config, "home"));
+  let noteItems = $derived(files.filter((f) => /\.md$/i.test(f.name) && fileKind(f.path) === "markdown").map((f) => ({ ...libItem(f), name: stem(f.name) })));
+  let recentItems = $derived.by(() => {
+    const byPath = new Map(noteItems.map((n) => [n.path, n]));
+    return recent.map((p) => byPath.get(p)).filter((n) => !!n);
+  });
+  let tagIndex = $derived.by(() => {
+    const out = new Map<string, string[]>();
+    for (const n of notes) for (const t of n.tags) out.set(t, [...(out.get(t) ?? []), n.absolute_path]);
+    return out;
+  });
+
+  let galleryItems = $derived(files.filter((f) => fileKind(f.path) === "image").map(libItem));
+  let docItems = $derived(
+    files
+      .filter((f) => {
+        const k = fileKind(f.path);
+        return k !== "markdown" && k !== "image" && k !== "excalidraw";
+      })
+      .map(libItem),
+  );
+
+  function libraryMenu(e: MouseEvent, path: string) {
+    e.preventDefault();
+    popupMenu([
+      { text: "Abrir em nova aba", action: () => openFile(path, true) },
+      { text: "Abrir no aplicativo padrão", action: () => openPath(path) },
+      "separator",
+      { text: "Mostrar na árvore", action: () => ((sidebarOpen = true), (panel = "files"), reveal(path)) },
+      { text: "Mostrar no Explorador", action: () => revealItemInDir(path) },
+      { text: "Copiar caminho", action: () => navigator.clipboard.writeText(path) },
+    ]);
+  }
 
   /** Caminho absoluto a partir do relativo ao cofre ("pasta/nota.md"). */
   function absFromRel(rel: string) {
@@ -1208,12 +1341,6 @@
   /** Botões das configurações dos plugins (testar chave, reindexar...). */
   async function pluginAction(plugin: string, action: string): Promise<string | void> {
     switch (action) {
-      case "jev-test": {
-        const model = (pluginSettings<any>(config, plugin).model as string) || "jev-latest";
-        const v = await invoke<number>("jev_test", { model });
-        typesafeKey = await invoke<number>("secret_len", { name: "typesafe" });
-        return `Jev funcionando (${v.toFixed(2)}).`;
-      }
       case "jev-test-mesa": {
         const v = await invoke<number>("jev_test", { model: mesaCfg.jevModel || "jev-latest" });
         return `Jev funcionando (${v.toFixed(2)}).`;
@@ -1221,11 +1348,6 @@
       case "llm-test":
         await invoke("llm_test", { provider: mesaCfg.provider, model: mesaCfg.model });
         return "Conexão funcionando.";
-      case "jev-home-reindex":
-        return `${await invoke<number>("jev_home_reindex")} notas indexadas.`;
-      case "organizer-clear":
-        await invoke("organizer_clear");
-        return "Sugestões apagadas.";
       case "docket-sync": {
         const rs = await invoke<any[]>("docket_sincronizar");
         if (!rs.length) return "Nada configurado: preencha o endereço e conecte um projeto.";
@@ -1236,10 +1358,14 @@
     }
   }
 
+  /** Aba nova: abre no Início, se o plugin estiver ligado e configurado para isso */
+  function blankTab(cfg: VaultConfig = config): Tab {
+    const home = enabledCore(cfg).has("home") && pluginSettings<any>(cfg, "home").newTab;
+    return { id: nextTabId++, history: home ? [HOME] : [], index: home ? 0 : -1 };
+  }
+
   function newTab() {
-    // Jev Home: toda aba nova abre a página inicial, como num navegador
-    const home = core.has("jev-home") && jevHomeCfg.newTab;
-    const tab: Tab = { id: nextTabId++, history: home ? [HOME] : [], index: home ? 0 : -1 };
+    const tab = blankTab();
     tabs.push(tab);
     activeId = tab.id;
   }
@@ -1522,6 +1648,7 @@
       popupMenu([
         { text: "Abrir em nova aba", action: () => openFile(node.path, true) },
         ...(fileKind(node.path) === "other" ? [{ text: "Abrir no aplicativo padrão", action: () => openPath(node.path) }] : []),
+        ...(/\.md$/i.test(node.path) ? [{ text: "Duplicar", action: () => duplicateNote(node.path) }] : []),
         "separator",
         ...common,
       ]);
@@ -1536,6 +1663,7 @@
       "separator",
       { text: "Fechar", action: () => closeTab(tab.id, true) },
       { text: "Fechar outras abas", action: () => closeOthers(tab.id) },
+      ...(path && /\.md$/i.test(path) ? (["separator", { text: "Duplicar nota", action: () => duplicateNote(path) }] as MenuEntry[]) : []),
       ...(path && !isView(path)
         ? (["separator", { text: "Mostrar no Explorador", action: () => revealItemInDir(path) }] as MenuEntry[])
         : []),
@@ -1564,6 +1692,9 @@
       { id: "switcher", title: "Abrir arquivo rapidamente", hotkey: "Ctrl+O", icon: "file", run: () => openPalette("files") },
       { id: "search", title: "Buscar no cofre", hotkey: "Ctrl+Shift+F", icon: "search", run: openSearch },
       { id: "graph", title: "Abrir visualização em grafo", hotkey: "Ctrl+G", icon: "graph", run: openGraph },
+      { id: "home.open", title: "Abrir Início", icon: "home", when: !!tree && core.has("home"), run: () => openView(HOME) },
+      { id: "gallery", title: "Abrir galeria de imagens", icon: "photos", when: !!tree, run: () => openView(GALLERY) },
+      { id: "documents", title: "Abrir documentos (PDFs, planilhas e outros)", icon: "files", when: !!tree, run: () => openView(DOCS) },
       { id: "settings", title: "Abrir configurações", hotkey: "Ctrl+,", icon: "settings", run: () => (settingsOpen = true) },
       { id: "vaults", title: "Trocar de cofre…", hotkey: "Ctrl+Shift+O", icon: "vaults", run: () => (showVaults = true) },
       {
@@ -1585,6 +1716,7 @@
         typing: false,
         run: () => (activeKind === "markdown" ? tick().then(() => (titleInput?.focus(), titleInput?.select())) : activePath && (renaming = activePath)),
       },
+      { id: "note.duplicate", title: "Duplicar nota atual", icon: "copy", when: !!activePath && /\.md$/i.test(activePath), run: () => activePath && duplicateNote(activePath) },
       { id: "note.move", title: "Mover arquivo atual para…", icon: "folder-input", when: !!activeKind, run: () => activePath && (movePick = [activePath]) },
       { id: "dock", title: showDock ? "Ocultar barra de formatação" : "Mostrar barra de formatação", icon: "bold", when: hasNote, run: toggleDock },
       { id: "note.delete", title: "Excluir arquivo atual", icon: "trash", when: !!activeKind, run: () => activePath && deletePath(activePath) },
@@ -1664,20 +1796,6 @@
           if (ev) ed.moveLines(ev, 1, livePreview);
         } },
       // ----- Plugins nativos -----
-      { id: "jev-home.open", title: "Jev Home: abrir página inicial", hotkey: "Ctrl+Shift+H", icon: "search", when: core.has("jev-home"), run: () => openView(HOME) },
-      { id: "jev-home.open-tab", title: "Jev Home: abrir página inicial em nova aba", icon: "search", when: core.has("jev-home"), run: () => openFile(HOME, true) },
-      { id: "jev-home.reindex", title: "Jev Home: reindexar notas", icon: "refresh", when: core.has("jev-home"), run: async () => notify(`${await invoke<number>("jev_home_reindex")} notas indexadas.`) },
-      { id: "organizer.open", title: "Jev Organizer: abrir sugestões", icon: "zap", when: core.has("jev-organizer"), run: () => openView(ORGANIZER) },
-      { id: "organizer.note", title: "Jev Organizer: analisar nota atual", icon: "zap", when: core.has("jev-organizer") && hasNote, run: async () => {
-          openView(ORGANIZER);
-          const r = await invoke<any>("organizer_scan", { scope: activePath, force: true }).catch(fail);
-          if (r) notify(r.message ?? `Jev: ${r.done - r.errors} nota(s) analisada(s).`);
-        } },
-      { id: "organizer.vault", title: "Jev Organizer: analisar cofre", icon: "zap", when: core.has("jev-organizer"), run: async () => {
-          openView(ORGANIZER);
-          const r = await invoke<any>("organizer_scan", { scope: null, force: false }).catch(fail);
-          if (r) notify(r.message ?? `Jev: ${r.done - r.errors} nota(s) analisada(s).`);
-        } },
       { id: "mesa.open", title: "Mesa: abrir mesa", hotkey: "Ctrl+Shift+M", icon: "clipboard", when: core.has("mesa"), run: () => openView(MESA) },
       { id: "mesa.capture", title: "Mesa: capturar tarefa", hotkey: "Ctrl+Alt+N", icon: "plus", when: core.has("mesa"), run: () => {
           openView(MESA);
@@ -1903,6 +2021,7 @@
         class:is-drop-target={dropFolder === node.path}
         class:is-dragging={dragPaths.includes(node.path)}
         class:is-picked={picked.has(node.path)}
+        data-path={node.path}
         aria-expanded={open}
         draggable="true"
         onclick={(e) => onTreeClick(e, node)}
@@ -1926,6 +2045,7 @@
         class:is-muted={kind === "other"}
         class:is-dragging={dragPaths.includes(node.path)}
         class:is-picked={picked.has(node.path)}
+        data-path={node.path}
         title={relative(node.path)}
         draggable="true"
         onclick={(e) => onTreeClick(e, node)}
@@ -1949,7 +2069,7 @@
 {:else}
   <div class="sx-app" class:has-chat-side={chatMode === "side" && core.has("chat")}>
     <nav class="sx-rail" aria-label="Ações">
-      <button class="sx-rail-brand" title="Cofres" onclick={() => (showVaults = true)}><Logo size={28} /></button>
+      <button class="sx-rail-brand" title="Cofres" onclick={() => (showVaults = true)}><Logo size={26} glyph /></button>
       <button
         class="icon-btn"
         class:is-on={sidebarOpen && panel === "files"}
@@ -1961,23 +2081,23 @@
       <button class="icon-btn" class:is-on={sidebarOpen && panel === "search"} title="Buscar no cofre (Ctrl+Shift+F)" onclick={openSearch}>
         <Icon name="search" />
       </button>
-      <button class="icon-btn" title="Grafo (Ctrl+G)" disabled={!tree} onclick={openGraph}><Icon name="graph" /></button>
-      {#if core.has("jev-home")}
-        <button class="icon-btn" class:is-on={activePath === HOME} title="Jev Home" disabled={!tree} onclick={() => openView(HOME)}><Icon name="target" /></button>
+      {#if core.has("home")}
+        <button class="icon-btn" class:is-on={activePath === HOME} title="Início" disabled={!tree} onclick={() => openView(HOME)}><Icon name="home" /></button>
       {/if}
+      <button class="icon-btn" class:is-on={activePath === GRAPH} title="Grafo (Ctrl+G)" disabled={!tree} onclick={openGraph}><Icon name="graph" /></button>
+      <button class="icon-btn" class:is-on={activePath === GALLERY} title="Galeria" disabled={!tree} onclick={() => openView(GALLERY)}><Icon name="photos" /></button>
+      <button class="icon-btn" class:is-on={activePath === DOCS} title="Documentos" disabled={!tree} onclick={() => openView(DOCS)}><Icon name="files" /></button>
       {#if core.has("mesa")}
-        <button class="icon-btn" class:is-on={activePath === MESA} title="Mesa" disabled={!tree} onclick={() => openView(MESA)}><Icon name="clipboard" /></button>
+        <button class="icon-btn" class:is-on={activePath === MESA} title="Mesa (Ctrl+Shift+M)" disabled={!tree} onclick={() => openView(MESA)}><Icon name="clipboard" /></button>
       {/if}
       {#if core.has("chat")}
         <button class="icon-btn sx-rail-chat" class:is-on={chatMode !== "closed"} title={chatStore.running ? "Chat — respondendo em segundo plano" : "Chat (Ctrl+J)"} onclick={toggleChat}>
           <Icon name="chat" />{#if chatStore.running && chatMode === "closed"}<i class="sx-rail-badge"></i>{/if}
         </button>
       {/if}
-      {#if core.has("jev-organizer")}
-        <button class="icon-btn" class:is-on={activePath === ORGANIZER} title="Jev Organizer" disabled={!tree} onclick={() => openView(ORGANIZER)}><Icon name="zap" /></button>
-      {/if}
-      <button class="icon-btn" title="Paleta de comandos (Ctrl+P)" onclick={() => openPalette("commands")}><Icon name="command" /></button>
+      <div class="sx-rail-sep"></div>
       <button class="icon-btn" title="Nova nota (Ctrl+N)" disabled={!tree} onclick={() => newNote()}><Icon name="edit" /></button>
+      <button class="icon-btn" title="Paleta de comandos (Ctrl+P)" onclick={() => openPalette("commands")}><Icon name="command" /></button>
       <div class="sx-rail-spacer" data-tauri-drag-region></div>
       <button class="icon-btn" title="Trocar de cofre" onclick={() => (showVaults = true)}><Icon name="vaults" /></button>
       <button class="icon-btn" title="Configurações (Ctrl+,)" disabled={!tree} onclick={() => (settingsOpen = true)}><Icon name="settings" /></button>
@@ -1986,7 +2106,7 @@
     {#if sidebarOpen}
       <aside class="sx-sidebar" style:width="{sidebarWidth}px">
         <div class="sx-sidebar-head" data-tauri-drag-region>
-          <div class="sx-sidetabs" role="tablist">
+          <div class="sx-segmented sx-sidetabs" role="tablist">
             <button role="tab" title="Arquivos" aria-selected={panel === "files"} class:is-on={panel === "files"} onclick={() => (panel = "files")}>
               <Icon name="folder" size={14} /><span>Arquivos</span>
             </button>
@@ -2038,12 +2158,22 @@
             class:is-drop-target={dropFolder === tree.path}
             role="tree"
             tabindex="-1"
+            onpointerdown={startMarquee}
             oncontextmenu={(e) => treeMenu(e, null)}
             ondragover={(e) => tree && onTreeDragOver(e, tree.path)}
             ondragleave={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && (dropFolder = null)}
             ondrop={(e) => tree && onTreeDrop(e, tree.path)}
           >
             {@render treeItems(tree.children)}
+            {#if marquee}
+              <div
+                class="sx-marquee"
+                style:left="{Math.min(marquee.x0, marquee.x1)}px"
+                style:top="{Math.min(marquee.y0, marquee.y1)}px"
+                style:width="{Math.abs(marquee.x1 - marquee.x0)}px"
+                style:height="{Math.abs(marquee.y1 - marquee.y0)}px"
+              ></div>
+            {/if}
           </div>
         {:else if panel === "outline"}
           <div class="sx-sidebar-body">
@@ -2168,34 +2298,35 @@
             </button>
           </div>
           <div class="sx-crumbs">
-            {#each crumbs as part}<span>{part}</span><span>/</span>{/each}
+            {#each crumbs as part}<span>{part}</span><span class="sep">/</span>{/each}
             {#if activePath}<span class="current">{tabTitle(activePath)}</span>{/if}
           </div>
         </header>
 
         {#if activePath === GRAPH}
           <GraphView {notes} activePath={tabs.map(pathOf).find((p) => p && !isView(p)) ?? null} onopen={(p) => openFile(p, true)} />
-        {:else if activePath === HOME}
-          <JevHome
-            vaultName={tree?.name ?? ""}
-            settings={jevHomeCfg}
-            hasKey={typesafeKey > 0}
-            recent={recent
-              .filter((p) => files.some((f) => f.path === p))
-              .slice(0, 7)
-              .map((p) => ({ abs: p, title: stem(p), folder: relative(dirOf(p)).replace(/\\/g, "/") || "/" }))}
-            onopen={(p, n) => openFile(p, n || jevHomeCfg.openIn === "tab")}
-            onsettings={() => openPluginSettings("jev-home")}
+        {:else if activePath === HOME && tree}
+          <Home
+            vaultName={tree.name}
+            {tree}
+            notes={noteItems}
+            tags={tagIndex}
+            recent={recentItems}
+            counts={{ images: galleryItems.length, docs: docItems.length }}
+            clock={homeCfg.clock}
+            ai={core.has("chat")}
+            onopen={(p, n) => openFile(p, n)}
+            onview={(v) => openFile(v === "gallery" ? GALLERY : DOCS)}
+            onai={() => setChatMode("full")}
+            onsearch={(q) => {
+              query = q;
+              openSearch();
+            }}
           />
-        {:else if activePath === ORGANIZER}
-          <Organizer
-            activePath={tabs.map(pathOf).find((p) => p && !isView(p)) ?? null}
-            high={organizerCfg.high}
-            hasKey={typesafeKey > 0}
-            onopen={(rel) => tree && openFile(absFromRel(rel), true)}
-            onnotify={notify}
-            onchanged={() => refreshTree()}
-          />
+        {:else if activePath === GALLERY}
+          <Gallery items={galleryItems} onopen={(p, n) => openFile(p, n)} onmenu={libraryMenu} />
+        {:else if activePath === DOCS}
+          <Documents items={docItems} onopen={(p, n) => openFile(p, n)} onmenu={libraryMenu} />
         {:else if activePath === MESA}
           <Mesa
             settings={mesaCfg}
@@ -2284,31 +2415,31 @@
           {@const path = activePath}
           <div class="sx-empty">
             <div class="sx-empty-card">
-              <Icon name="file" size={40} stroke={1.4} />
+              <Icon name="file" size={44} stroke={1.4} />
               <h2>{baseName(path)}</h2>
               <p>O Silex ainda não visualiza este tipo de arquivo.</p>
               <div class="sx-empty-actions">
-                <button onclick={() => openPath(path)}>Abrir no aplicativo padrão</button>
-                <button onclick={() => revealItemInDir(path)}>Mostrar no Explorador</button>
+                <button onclick={() => openPath(path)}><Icon name="external" size={16} /><span>Abrir no aplicativo padrão</span></button>
+                <button onclick={() => revealItemInDir(path)}><Icon name="folder" size={16} /><span>Mostrar no Explorador</span></button>
               </div>
             </div>
           </div>
         {:else}
           <div class="sx-empty">
             <div class="sx-empty-card">
-              <Logo size={52} />
+              <Logo size={48} glyph />
               <h2>{tree ? "Nenhuma nota aberta" : "Bem-vindo ao Silex"}</h2>
-              <p>{tree ? "Escolha uma nota na barra lateral ou use a paleta de comandos." : "Abra uma pasta de notas Markdown para começar."}</p>
-              <div class="sx-empty-actions">
-                {#if tree}
-                  <button onclick={() => newNote()}>Nova nota <kbd>Ctrl N</kbd></button>
-                  <button onclick={() => openPalette("files")}>Abrir arquivo <kbd>Ctrl O</kbd></button>
-                  <button onclick={() => openPalette("commands")}>Paleta de comandos <kbd>Ctrl P</kbd></button>
-                  <button onclick={openGraph}>Grafo <kbd>Ctrl G</kbd></button>
-                {:else}
-                  <button onclick={pickVault}>Abrir cofre</button>
-                {/if}
-              </div>
+              <p>{tree ? "Escolha uma nota na barra lateral ou comece por aqui." : "Abra uma pasta de notas Markdown para começar."}</p>
+              {#if tree}
+                <div class="sx-empty-actions">
+                  <button onclick={() => newNote()}><Icon name="edit" size={16} /><span>Nova nota</span><kbd>Ctrl N</kbd></button>
+                  <button onclick={() => openPalette("files")}><Icon name="file" size={16} /><span>Abrir arquivo</span><kbd>Ctrl O</kbd></button>
+                  <button onclick={() => openPalette("commands")}><Icon name="command" size={16} /><span>Paleta de comandos</span><kbd>Ctrl P</kbd></button>
+                  <button onclick={openGraph}><Icon name="graph" size={16} /><span>Grafo</span><kbd>Ctrl G</kbd></button>
+                </div>
+              {:else}
+                <button class="btn-primary" onclick={pickVault}>Abrir cofre</button>
+              {/if}
             </div>
           </div>
         {/if}
@@ -2341,6 +2472,16 @@
   </div>
   {#if chatMode === "popup" && core.has("chat")}
     {@render chatPanel("popup")}
+  {/if}
+  {#if chatMode === "full" && core.has("chat")}
+    <div class="sx-chat-full">
+      <header>
+        <button class="sx-home-back" onclick={() => setChatMode("closed")}><Icon name="back" size={18} stroke={2} />Voltar</button>
+        <strong><Icon name="sparkles" size={16} /> Silex AI</strong>
+        <span></span>
+      </header>
+      <div class="sx-chat-full-body">{@render chatPanel("side")}</div>
+    </div>
   {/if}
 {/if}
 <WindowControls />
@@ -2444,10 +2585,9 @@
     commands={hotkeyCommands}
     version={appVersion}
     onvaults={() => ((settingsOpen = false), (showVaults = true))}
-    onclose={async () => {
+    onclose={() => {
       settingsOpen = false;
       settingsFocus = null;
-      typesafeKey = await invoke<number>("secret_len", { name: "typesafe" });
     }}
     onaction={pluginAction}
     focusPlugin={settingsFocus}

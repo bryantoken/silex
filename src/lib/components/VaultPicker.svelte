@@ -16,6 +16,7 @@
   };
   let { vaults, current, onopen, onforget, onpick, onclose }: Props = $props();
 
+
   function ago(secs: number) {
     const d = Date.now() / 1000 - secs;
     if (d < 60) return "agora";
@@ -34,7 +35,7 @@
       <button class="icon-btn sx-vaults-close" title="Fechar" onclick={onclose}><Icon name="x" size={16} /></button>
     {/if}
     <div class="sx-vaults-brand">
-      <Logo size={56} />
+      <Logo size={56} glyph />
       <div>
         <h1>Silex</h1>
         <p>Suas notas, em velocidade de Rust.</p>
@@ -47,7 +48,7 @@
         {#each vaults as v (v.path)}
           <div class="sx-vault-row" class:is-current={v.path === current}>
             <button class="sx-vault-open" onclick={() => onopen(v.path)} title={v.path}>
-              <span class="sx-vault-avatar">{v.name.slice(0, 1).toUpperCase()}</span>
+              <span class="sx-vault-avatar"><Icon name="vaults" size={20} stroke={1.5} /></span>
               <span class="sx-vault-text">
                 <span class="name">{v.name}{#if v.path === current}<span class="badge">aberto</span>{/if}</span>
                 <span class="path">{v.path}</span>

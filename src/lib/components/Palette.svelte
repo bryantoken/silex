@@ -86,7 +86,10 @@
 
 <div class="sx-overlay" role="presentation" onmousedown={(e) => e.target === e.currentTarget && onclose()}>
   <div class="sx-palette" role="dialog" aria-label={placeholder}>
-    <input bind:this={input} bind:value={query} {placeholder} spellcheck="false" {onkeydown} />
+    <div class="sx-palette-search">
+      <Icon name="search" size={18} />
+      <input bind:this={input} bind:value={query} {placeholder} spellcheck="false" {onkeydown} />
+    </div>
     <div class="sx-palette-list" bind:this={list} role="listbox">
       {#each results as r, i (r.item.id)}
         <button

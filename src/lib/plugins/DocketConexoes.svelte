@@ -76,10 +76,10 @@
 
 <style>
   .sx-docket { display: flex; flex-direction: column; gap: 8px; width: 100%; }
-  .sx-docket-row { display: flex; gap: 8px; align-items: flex-start; padding: 8px; border: 1px solid var(--background-modifier-border, #3334); border-radius: 8px; }
+  .sx-docket-row { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: var(--sx-radius-md); background: rgb(var(--sx-fg-rgb) / 0.05); }
   .sx-docket-info { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
   .sx-docket-info .name { font-weight: 600; }
   .sx-docket-info code { font-size: 0.85em; }
-  .sx-docket-warn { color: var(--text-error, #e5534b); }
+  .sx-docket-warn { color: var(--sx-danger); }
   .sx-docket-new { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; }
 </style>
