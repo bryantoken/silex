@@ -33,6 +33,18 @@ export type CorePlugin = {
 
 export const CORE_PLUGINS: CorePlugin[] = [
   {
+    id: "home",
+    name: "Início",
+    origin: "—",
+    description: "Página inicial com busca, hora, notas recentes e atalhos para Notas, Galeria, Documentos e Silex AI.",
+    icon: "home",
+    defaults: { newTab: true, clock: true },
+    fields: [
+      { key: "newTab", type: "toggle", label: "Abrir o Início em toda aba nova", desc: "Desligado, a aba nova abre vazia; o Início continua no trilho." },
+      { key: "clock", type: "toggle", label: "Mostrar hora e data" },
+    ],
+  },
+  {
     id: "rustview",
     name: "rustview",
     origin: "Dataview",
@@ -250,10 +262,29 @@ export const CORE_PLUGINS: CorePlugin[] = [
   },
 ];
 
-export const DEFAULT_CORE = ["rustview", "excel-paste", "templater", "numerals", "export", "canvas", "excalidraw", "chat"];
+export const DEFAULT_CORE = ["home", "rustview", "excel-paste", "templater", "numerals", "export", "canvas", "excalidraw", "chat"];
+
+/**
+ * Plugins que chegaram depois de muita gente já ter a lista salva: entram ligados
+ * para todos, a não ser que a pessoa os desligue (fica "-id" na lista).
+ */
+const ADDED_LATER = ["home"];
 
 export function enabledCore(cfg: VaultConfig): Set<string> {
-  return new Set(cfg.core_plugins ?? DEFAULT_CORE);
+  const list = cfg.core_plugins ?? DEFAULT_CORE;
+  const on = new Set(list.filter((id) => !id.startsWith("-")));
+  for (const id of ADDED_LATER) if (!list.includes(`-${id}`)) on.add(id);
+  return on;
+}
+
+/** Nova lista de plugins nativos ao ligar/desligar um deles. */
+export function toggledCore(cfg: VaultConfig, id: string, enable: boolean): string[] {
+  const next = new Set(enabledCore(cfg));
+  if (enable) next.add(id);
+  else next.delete(id);
+  const out = [...next];
+  for (const later of ADDED_LATER) if (!next.has(later)) out.push(`-${later}`);
+  return out;
 }
 
 /**

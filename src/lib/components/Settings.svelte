@@ -38,7 +38,7 @@
   import { comboOf, showCombo, validCombo } from "../hotkeys";
   import Logo from "./Logo.svelte";
   import PluginSettings from "../plugins/PluginSettings.svelte";
-  import { CORE_PLUGINS, listedCore, enabledCore, pluginSettings } from "../plugins/registry";
+  import { CORE_PLUGINS, listedCore, enabledCore, toggledCore, pluginSettings } from "../plugins/registry";
 
   type Props = {
     config: VaultConfig;
@@ -89,10 +89,7 @@
   let corePlugins = $derived(CORE_PLUGINS.filter((p) => listed.has(p.id) || core.has(p.id)));
 
   function toggleCore(id: string, on: boolean) {
-    const next = new Set(core);
-    if (on) next.add(id);
-    else next.delete(id);
-    onconfig({ ...config, core_plugins: [...next] });
+    onconfig({ ...config, core_plugins: toggledCore(config, id, on) });
   }
 
   function setPluginSettings(id: string, v: Record<string, unknown>) {

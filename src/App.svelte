@@ -49,6 +49,7 @@
   import GraphView, { type GraphNote } from "./lib/components/GraphView.svelte";
   import Gallery from "./lib/views/Gallery.svelte";
   import Documents from "./lib/views/Documents.svelte";
+  import Home from "./lib/views/Home.svelte";
   import MediaView from "./lib/viewers/MediaView.svelte";
   import PdfView from "./lib/viewers/PdfView.svelte";
   import SheetView from "./lib/viewers/SheetView.svelte";
@@ -82,8 +83,9 @@
   const MESA = "silex:mesa";
   const GALLERY = "silex:gallery";
   const DOCS = "silex:documents";
-  const VIEW_TITLES: Record<string, string> = { [GRAPH]: "Grafo", [MESA]: "Mesa", [GALLERY]: "Galeria", [DOCS]: "Documentos" };
-  const VIEW_ICONS: Record<string, string> = { [GRAPH]: "graph", [MESA]: "clipboard", [GALLERY]: "photos", [DOCS]: "files" };
+  const HOME = "silex:home";
+  const VIEW_TITLES: Record<string, string> = { [GRAPH]: "Grafo", [MESA]: "Mesa", [GALLERY]: "Galeria", [DOCS]: "Documentos", [HOME]: "Início" };
+  const VIEW_ICONS: Record<string, string> = { [GRAPH]: "graph", [MESA]: "clipboard", [GALLERY]: "photos", [DOCS]: "files", [HOME]: "home" };
   const isView = (p: string | null) => !!p && p.startsWith("silex:");
   const AUTOSAVE_MS = 1000;
   const SEARCH_DEBOUNCE_MS = 120;
@@ -173,7 +175,8 @@
 
   // ---------- Chat ----------
   // O painel só existe enquanto está aberto (nada do chat fica em memória fechado)
-  let chatMode = $state<"closed" | "popup" | "side">("closed");
+  // "full" = Silex AI em tela cheia (aberto pelo Início); não fica salvo como modo preferido
+  let chatMode = $state<"closed" | "popup" | "side" | "full">("closed");
   let chatWidth = $state(420);
   function lastChatMode(): "popup" | "side" {
     try {
@@ -182,9 +185,9 @@
       return "popup";
     }
   }
-  function setChatMode(m: "closed" | "popup" | "side") {
+  function setChatMode(m: "closed" | "popup" | "side" | "full") {
     chatMode = m;
-    if (m !== "closed") {
+    if (m === "popup" || m === "side") {
       try {
         localStorage.setItem("silex.chat.mode", m);
       } catch {}
@@ -394,7 +397,7 @@
         if (!isView(p) && fileKind(p) === "markdown") await ensureDoc(p).catch(() => {});
         restored.push({ id: nextTabId++, history: [p], index: 0, pinned: true });
       }
-      const first: Tab = { id: nextTabId++, history: [], index: -1 };
+      const first = blankTab(opened.config);
       tabs = [...restored, first];
       activeId = restored.length ? restored[0].id : first.id;
       closedTabs = [];
@@ -1289,6 +1292,18 @@
 
   // Galeria (imagens) e Documentos (o que não é nota nem imagem), a partir da árvore já carregada
   const libItem = (f: FileNode) => ({ path: f.path, rel: relative(f.path).replace(/\\/g, "/"), name: f.name });
+  let homeCfg = $derived(pluginSettings<any>(config, "home"));
+  let noteItems = $derived(files.filter((f) => /\.md$/i.test(f.name) && fileKind(f.path) === "markdown").map((f) => ({ ...libItem(f), name: stem(f.name) })));
+  let recentItems = $derived.by(() => {
+    const byPath = new Map(noteItems.map((n) => [n.path, n]));
+    return recent.map((p) => byPath.get(p)).filter((n) => !!n);
+  });
+  let tagIndex = $derived.by(() => {
+    const out = new Map<string, string[]>();
+    for (const n of notes) for (const t of n.tags) out.set(t, [...(out.get(t) ?? []), n.absolute_path]);
+    return out;
+  });
+
   let galleryItems = $derived(files.filter((f) => fileKind(f.path) === "image").map(libItem));
   let docItems = $derived(
     files
@@ -1343,8 +1358,14 @@
     }
   }
 
+  /** Aba nova: abre no Início, se o plugin estiver ligado e configurado para isso */
+  function blankTab(cfg: VaultConfig = config): Tab {
+    const home = enabledCore(cfg).has("home") && pluginSettings<any>(cfg, "home").newTab;
+    return { id: nextTabId++, history: home ? [HOME] : [], index: home ? 0 : -1 };
+  }
+
   function newTab() {
-    const tab: Tab = { id: nextTabId++, history: [], index: -1 };
+    const tab = blankTab();
     tabs.push(tab);
     activeId = tab.id;
   }
@@ -1671,6 +1692,7 @@
       { id: "switcher", title: "Abrir arquivo rapidamente", hotkey: "Ctrl+O", icon: "file", run: () => openPalette("files") },
       { id: "search", title: "Buscar no cofre", hotkey: "Ctrl+Shift+F", icon: "search", run: openSearch },
       { id: "graph", title: "Abrir visualização em grafo", hotkey: "Ctrl+G", icon: "graph", run: openGraph },
+      { id: "home.open", title: "Abrir Início", icon: "home", when: !!tree && core.has("home"), run: () => openView(HOME) },
       { id: "gallery", title: "Abrir galeria de imagens", icon: "photos", when: !!tree, run: () => openView(GALLERY) },
       { id: "documents", title: "Abrir documentos (PDFs, planilhas e outros)", icon: "files", when: !!tree, run: () => openView(DOCS) },
       { id: "settings", title: "Abrir configurações", hotkey: "Ctrl+,", icon: "settings", run: () => (settingsOpen = true) },
@@ -2059,6 +2081,9 @@
       <button class="icon-btn" class:is-on={sidebarOpen && panel === "search"} title="Buscar no cofre (Ctrl+Shift+F)" onclick={openSearch}>
         <Icon name="search" />
       </button>
+      {#if core.has("home")}
+        <button class="icon-btn" class:is-on={activePath === HOME} title="Início" disabled={!tree} onclick={() => openView(HOME)}><Icon name="home" /></button>
+      {/if}
       <button class="icon-btn" class:is-on={activePath === GRAPH} title="Grafo (Ctrl+G)" disabled={!tree} onclick={openGraph}><Icon name="graph" /></button>
       <button class="icon-btn" class:is-on={activePath === GALLERY} title="Galeria" disabled={!tree} onclick={() => openView(GALLERY)}><Icon name="photos" /></button>
       <button class="icon-btn" class:is-on={activePath === DOCS} title="Documentos" disabled={!tree} onclick={() => openView(DOCS)}><Icon name="files" /></button>
@@ -2280,6 +2305,24 @@
 
         {#if activePath === GRAPH}
           <GraphView {notes} activePath={tabs.map(pathOf).find((p) => p && !isView(p)) ?? null} onopen={(p) => openFile(p, true)} />
+        {:else if activePath === HOME && tree}
+          <Home
+            vaultName={tree.name}
+            {tree}
+            notes={noteItems}
+            tags={tagIndex}
+            recent={recentItems}
+            counts={{ images: galleryItems.length, docs: docItems.length }}
+            clock={homeCfg.clock}
+            ai={core.has("chat")}
+            onopen={(p, n) => openFile(p, n)}
+            onview={(v) => openFile(v === "gallery" ? GALLERY : DOCS)}
+            onai={() => setChatMode("full")}
+            onsearch={(q) => {
+              query = q;
+              openSearch();
+            }}
+          />
         {:else if activePath === GALLERY}
           <Gallery items={galleryItems} onopen={(p, n) => openFile(p, n)} onmenu={libraryMenu} />
         {:else if activePath === DOCS}
@@ -2429,6 +2472,16 @@
   </div>
   {#if chatMode === "popup" && core.has("chat")}
     {@render chatPanel("popup")}
+  {/if}
+  {#if chatMode === "full" && core.has("chat")}
+    <div class="sx-chat-full">
+      <header>
+        <button class="sx-home-back" onclick={() => setChatMode("closed")}><Icon name="back" size={18} stroke={2} />Voltar</button>
+        <strong><Icon name="sparkles" size={16} /> Silex AI</strong>
+        <span></span>
+      </header>
+      <div class="sx-chat-full-body">{@render chatPanel("side")}</div>
+    </div>
   {/if}
 {/if}
 <WindowControls />

@@ -44,12 +44,29 @@
       .catch(() => {});
   });
 
-  let counts = $derived(Object.fromEntries(FILTERS.map(([id, , test]) => [id, items.filter((i) => test(fileKind(i.path))).length])));
+  // Tipo calculado uma vez por arquivo (antes era refeito a cada filtro e a cada linha)
+  let typed = $derived(items.map((i) => ({ ...i, kind: fileKind(i.path) })));
+  let counts = $derived(Object.fromEntries(FILTERS.map(([id, , test]) => [id, typed.filter((i) => test(i.kind)).length])));
+
+  // A lista cresce aos poucos ao rolar, em vez de desenhar milhares de linhas de uma vez
+  const PAGE = 150;
+  let limit = $state(PAGE);
+  $effect(() => {
+    void query;
+    void filter;
+    void sort;
+    limit = PAGE;
+  });
+  function more(el: HTMLElement) {
+    const io = new IntersectionObserver((e) => e[0].isIntersecting && (limit += PAGE), { rootMargin: "600px 0px" });
+    io.observe(el);
+    return { destroy: () => io.disconnect() };
+  }
 
   let shown = $derived.by(() => {
     const q = query.trim().toLowerCase();
     const test = FILTERS.find((f) => f[0] === filter)![2];
-    const list = items.filter((i) => test(fileKind(i.path)) && (!q || i.rel.toLowerCase().includes(q)));
+    const list = typed.filter((i) => test(i.kind) && (!q || i.rel.toLowerCase().includes(q)));
     const by = {
       date: (a: Item, b: Item) => (meta[b.path]?.[1] ?? 0) - (meta[a.path]?.[1] ?? 0),
       size: (a: Item, b: Item) => (meta[b.path]?.[0] ?? 0) - (meta[a.path]?.[0] ?? 0),
@@ -122,8 +139,8 @@
     <div class="sx-library-empty"><strong>Nada encontrado</strong><span>Tente outro termo ou outro filtro.</span></div>
   {:else}
     <div class="sx-group sx-docs">
-      {#each shown as item (item.path)}
-        {@const kind = fileKind(item.path)}
+      {#each shown.slice(0, limit) as item (item.path)}
+        {@const kind = item.kind}
         <button
           class="sx-docs-row"
           title={item.rel}
@@ -141,5 +158,6 @@
         </button>
       {/each}
     </div>
+    {#if limit < shown.length}<div class="sx-library-more" use:more></div>{/if}
   {/if}
 </div>

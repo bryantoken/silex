@@ -1,8 +1,9 @@
 <script lang="ts">
   // Galeria: todas as imagens do cofre, agrupadas por pasta, em grade.
   // Clique abre a visualização em tela (← → navegam, Esc fecha); Enter ou o botão abre em aba.
-  // As miniaturas carregam só quando entram na tela (loading="lazy").
-  import { convertFileSrc } from "@tauri-apps/api/core";
+  // Desempenho: as miniaturas (≤360 px, geradas e guardadas pelo Rust) só são pedidas quando o
+  // quadro chega perto da tela, no máximo 4 de cada vez; a grade cresce aos poucos ao rolar.
+  import { convertFileSrc, invoke } from "@tauri-apps/api/core";
   import Icon from "../components/Icon.svelte";
 
   type Item = { path: string; rel: string; name: string };
@@ -28,7 +29,7 @@
   });
   let groups = $derived.by(() => {
     const out = new Map<string, { item: Item; index: number }[]>();
-    shown.forEach((item, index) => {
+    shown.slice(0, limit).forEach((item, index) => {
       const d = dirOf(item.rel);
       if (!out.has(d)) out.set(d, []);
       out.get(d)!.push({ item, index });
@@ -37,6 +38,53 @@
   });
 
   let current = $derived(viewing !== null ? shown[viewing] : null);
+
+  // ---------- Miniaturas ----------
+  const PAGE = 120;
+  let limit = $state(PAGE);
+  $effect(() => {
+    void query;
+    void folder;
+    limit = PAGE;
+  });
+  let thumbs = $state<Record<string, string>>({});
+  const queue: string[] = [];
+  const asked = new Set<string>();
+  let running = 0;
+  function pump() {
+    while (running < 4 && queue.length) {
+      const p = queue.shift()!;
+      running++;
+      invoke<string>("thumbnail", { path: p })
+        .catch(() => p)
+        .then((t) => (thumbs[p] = convertFileSrc(t)))
+        .finally(() => {
+          running--;
+          pump();
+        });
+    }
+  }
+  /** Pede a miniatura quando o quadro está a ~1 tela de distância */
+  function thumb(el: HTMLElement, path: string) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting) || asked.has(path)) return;
+        asked.add(path);
+        queue.push(path);
+        pump();
+        io.disconnect();
+      },
+      { rootMargin: "600px 0px" },
+    );
+    io.observe(el);
+    return { destroy: () => io.disconnect() };
+  }
+  /** Sentinela no fim da grade: mostra mais quadros ao chegar perto */
+  function more(el: HTMLElement) {
+    const io = new IntersectionObserver((e) => e[0].isIntersecting && (limit += PAGE), { rootMargin: "800px 0px" });
+    io.observe(el);
+    return { destroy: () => io.disconnect() };
+  }
 
   function step(d: number) {
     if (viewing === null || !shown.length) return;
@@ -95,18 +143,20 @@
         <div class="sx-gallery-grid">
           {#each list as { item, index } (item.path)}
             <button
+              use:thumb={item.path}
               class="sx-gallery-tile"
               title={item.name}
               onclick={() => (viewing = index)}
               ondblclick={() => onopen(item.path, true)}
               oncontextmenu={(e) => onmenu(e, item.path)}
             >
-              <img src={convertFileSrc(item.path)} alt={item.name} loading="lazy" decoding="async" draggable="false" />
+              {#if thumbs[item.path]}<img src={thumbs[item.path]} alt={item.name} decoding="async" draggable="false" />{/if}
             </button>
           {/each}
         </div>
       </section>
     {/each}
+    {#if limit < shown.length}<div class="sx-library-more" use:more></div>{/if}
   {/if}
 </div>
 

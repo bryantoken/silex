@@ -13,6 +13,7 @@ mod rustview;
 mod search;
 mod secrets;
 mod templater;
+mod thumbs;
 
 use config::{SavedVault, VaultConfig};
 use pages::Page;
@@ -826,6 +827,7 @@ pub fn run() {
             read_note,
             save_note,
             files_meta,
+            thumbs::thumbnail,
             create_note,
             create_folder,
             rename_path,
