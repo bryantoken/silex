@@ -25,8 +25,6 @@ export type CorePlugin = {
   origin: string;
   description: string;
   icon: string;
-  /** Matiz do quadradinho colorido do ícone (como no app Ajustes do iOS) */
-  tile: number;
   /** Plugin interno que só continua para quem já o usava: fora da lista para os demais */
   legacy?: boolean;
   defaults: Record<string, unknown>;
@@ -35,8 +33,19 @@ export type CorePlugin = {
 
 export const CORE_PLUGINS: CorePlugin[] = [
   {
+    id: "home",
+    name: "Início",
+    origin: "—",
+    description: "Página inicial com busca, hora, notas recentes e atalhos para Notas, Galeria, Documentos e Silex AI.",
+    icon: "home",
+    defaults: { newTab: true, clock: true },
+    fields: [
+      { key: "newTab", type: "toggle", label: "Abrir o Início em toda aba nova", desc: "Desligado, a aba nova abre vazia; o Início continua no trilho." },
+      { key: "clock", type: "toggle", label: "Mostrar hora e data" },
+    ],
+  },
+  {
     id: "rustview",
-    tile: 24,
     name: "rustview",
     origin: "Dataview",
     description: "Blocos ```rustview com scripts de sintaxe Rust sobre o índice de páginas (tarefas, propriedades, tags).",
@@ -46,7 +55,6 @@ export const CORE_PLUGINS: CorePlugin[] = [
   },
   {
     id: "templater",
-    tile: 265,
     name: "Templater",
     origin: "Templater",
     description: "Templates com <% tp.* %>: datas, arquivo, frontmatter, perguntas e inclusão de notas.",
@@ -62,7 +70,6 @@ export const CORE_PLUGINS: CorePlugin[] = [
   },
   {
     id: "numerals",
-    tile: 174,
     name: "Numerals",
     origin: "Numerals",
     description: "Blocos ```math viram calculadora: variáveis, porcentagem, @prev, @total e moeda.",
@@ -72,7 +79,6 @@ export const CORE_PLUGINS: CorePlugin[] = [
   },
   {
     id: "export",
-    tile: 4,
     name: "Exportar",
     origin: "Enhancing Export",
     description: "Exporta a nota para PDF, HTML ou Word (.docx), sem Pandoc. Outros formatos se o Pandoc estiver instalado.",
@@ -82,7 +88,6 @@ export const CORE_PLUGINS: CorePlugin[] = [
   },
   {
     id: "canvas",
-    tile: 232,
     name: "Canvas",
     origin: "Canvas (núcleo)",
     description: "Quadros .canvas (formato JSON Canvas): cartões, notas, imagens, links, grupos e conexões.",
@@ -92,7 +97,6 @@ export const CORE_PLUGINS: CorePlugin[] = [
   },
   {
     id: "excalidraw",
-    tile: 330,
     name: "Excalidraw",
     origin: "Excalidraw",
     description: "Desenhos .excalidraw.md no mesmo formato do Obsidian, com o editor oficial do Excalidraw.",
@@ -107,7 +111,6 @@ export const CORE_PLUGINS: CorePlugin[] = [
   },
   {
     id: "excel-paste",
-    tile: 140,
     name: "Excel para tabela",
     origin: "Excel to Markdown Table",
     description: "Colar células copiadas do Excel gera uma tabela Markdown.",
@@ -117,7 +120,6 @@ export const CORE_PLUGINS: CorePlugin[] = [
   },
   {
     id: "mesa",
-    tile: 36,
     name: "Mesa",
     origin: "Mesa",
     description: "Mesa de projetos com tarefas, calendário, sugestões de IA e painel de consumo. Dados em Markdown na pasta Mesa/.",
@@ -174,7 +176,6 @@ export const CORE_PLUGINS: CorePlugin[] = [
   },
   {
     id: "docket",
-    tile: 215,
     legacy: true,
     name: "Docket",
     origin: "—",
@@ -198,7 +199,6 @@ export const CORE_PLUGINS: CorePlugin[] = [
   },
   {
     id: "chat",
-    tile: 211,
     name: "Chat",
     origin: "Copilot / Smart Connections",
     description:
@@ -262,10 +262,29 @@ export const CORE_PLUGINS: CorePlugin[] = [
   },
 ];
 
-export const DEFAULT_CORE = ["rustview", "excel-paste", "templater", "numerals", "export", "canvas", "excalidraw", "chat"];
+export const DEFAULT_CORE = ["home", "rustview", "excel-paste", "templater", "numerals", "export", "canvas", "excalidraw", "chat"];
+
+/**
+ * Plugins que chegaram depois de muita gente já ter a lista salva: entram ligados
+ * para todos, a não ser que a pessoa os desligue (fica "-id" na lista).
+ */
+const ADDED_LATER = ["home"];
 
 export function enabledCore(cfg: VaultConfig): Set<string> {
-  return new Set(cfg.core_plugins ?? DEFAULT_CORE);
+  const list = cfg.core_plugins ?? DEFAULT_CORE;
+  const on = new Set(list.filter((id) => !id.startsWith("-")));
+  for (const id of ADDED_LATER) if (!list.includes(`-${id}`)) on.add(id);
+  return on;
+}
+
+/** Nova lista de plugins nativos ao ligar/desligar um deles. */
+export function toggledCore(cfg: VaultConfig, id: string, enable: boolean): string[] {
+  const next = new Set(enabledCore(cfg));
+  if (enable) next.add(id);
+  else next.delete(id);
+  const out = [...next];
+  for (const later of ADDED_LATER) if (!next.has(later)) out.push(`-${later}`);
+  return out;
 }
 
 /**
