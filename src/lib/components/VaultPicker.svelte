@@ -37,7 +37,7 @@
       <button class="icon-btn sx-vaults-close" title="Fechar" onclick={onclose}><Icon name="x" size={16} /></button>
     {/if}
     <div class="sx-vaults-brand">
-      <Logo size={72} />
+      <Logo size={56} glyph />
       <div>
         <h1>Silex</h1>
         <p>Suas notas, em velocidade de Rust.</p>

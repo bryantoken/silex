@@ -1,7 +1,7 @@
 <script lang="ts">
   import { ICONS } from "../icons";
 
-  let { name, size = 18, stroke = 1.8 }: { name: string; size?: number; stroke?: number } = $props();
+  let { name, size = 18, stroke = 1.6 }: { name: string; size?: number; stroke?: number } = $props();
 </script>
 
 <svg

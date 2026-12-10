@@ -104,11 +104,11 @@
 
   /** Seções, com o ícone num quadradinho colorido como no app Ajustes */
   const SECTIONS: { id: Section; label: string; icon: string; tile: string }[] = [
-    { id: "appearance", label: "Aparência", icon: "palette", tile: "hsl(211 100% 52%)" },
-    { id: "editor", label: "Editor", icon: "edit", tile: "hsl(28 95% 54%)" },
-    { id: "plugins", label: "Plugins", icon: "zap", tile: "hsl(265 70% 58%)" },
-    { id: "hotkeys", label: "Atalhos", icon: "command", tile: "hsl(240 4% 52%)" },
-    { id: "about", label: "Sobre", icon: "info", tile: "hsl(240 4% 52%)" },
+    { id: "appearance", label: "Aparência", icon: "palette", tile: "hsl(211 62% 52%)" },
+    { id: "editor", label: "Editor", icon: "edit", tile: "hsl(28 62% 52%)" },
+    { id: "plugins", label: "Plugins", icon: "zap", tile: "hsl(265 40% 56%)" },
+    { id: "hotkeys", label: "Atalhos", icon: "command", tile: "hsl(240 4% 50%)" },
+    { id: "about", label: "Sobre", icon: "info", tile: "hsl(240 4% 50%)" },
   ];
 
   /** Cores de destaque sugeridas (as do sistema do iOS) */
@@ -122,7 +122,7 @@
     [140, "Verde"],
     [178, "Turquesa"],
   ];
-  const tile = (h: number) => `linear-gradient(180deg, hsl(${h} 80% 62%), hsl(${h} 75% 50%))`;
+  const tile = (h: number) => `hsl(${h} 62% 52%)`;
 
   function set<K extends keyof VaultConfig>(key: K, value: VaultConfig[K]) {
     onconfig({ ...config, [key]: value });

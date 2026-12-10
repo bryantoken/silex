@@ -784,6 +784,35 @@
     }
   }
 
+  /**
+   * Duplica uma nota na mesma pasta: "Nome duplicata1", "Nome duplicata2"...
+   * Duplicar uma duplicata continua a sequência do original. Leva as edições
+   * ainda não salvas. Desenhos (.excalidraw.md) mantêm a extensão dupla.
+   */
+  async function duplicateNote(path: string) {
+    try {
+      const drawing = /\.excalidraw\.md$/i.test(path);
+      const name = baseName(path).replace(drawing ? /\.excalidraw\.md$/i : /\.md$/i, "");
+      const base = name.replace(/ duplicata\d+$/, "");
+      const dir = dirOf(path);
+      const taken = new Set(files.filter((f) => dirOf(f.path) === dir).map((f) => f.name.toLowerCase()));
+      let n = 1;
+      while (taken.has(`${base} duplicata${n}${drawing ? ".excalidraw" : ""}.md`.toLowerCase())) n++;
+      const content = docs[path]?.content ?? (await invoke<string>("read_note", { filePath: path }));
+      const copy = await invoke<string>("create_note", { folder: dir, name: `${base} duplicata${n}${drawing ? ".excalidraw" : ""}` });
+      await invoke("save_note", { filePath: copy, content });
+      await refreshTree(false);
+      reveal(copy);
+      invoke<GraphNote[]>("index_vault")
+        .then((x) => (notes = x))
+        .catch(fail);
+      await openFile(copy);
+      notify(`Duplicada como “${stem(copy).replace(/\.excalidraw$/i, "")}”.`);
+    } catch (e) {
+      fail(e);
+    }
+  }
+
   async function newFolder(parent?: string) {
     if (!tree) return;
     try {
@@ -1007,6 +1036,77 @@
     pickAnchor = node.path;
     if (node.kind === "folder") toggleFolder(node.path);
     else openFile(node.path);
+  }
+
+  // ---------- Seleção por área (arrastar no vazio da árvore, como na área de trabalho) ----------
+  // Coordenadas no espaço do conteúdo rolável do .sx-sidebar-body. Ctrl/Shift somam à seleção.
+  let marquee = $state<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
+
+  function startMarquee(e: PointerEvent) {
+    const body = e.currentTarget as HTMLElement;
+    if (e.button !== 0 || (e.target as HTMLElement).closest(".sx-tree-row, .sx-tree-rename, input")) return;
+    e.preventDefault();
+    // Posições lidas a cada movimento: a barra "N selecionados" aparece no meio
+    // do arrasto e empurra a lista para baixo
+    const at = (ev: PointerEvent) => {
+      const box = body.getBoundingClientRect();
+      return {
+        x: Math.max(0, Math.min(body.clientWidth, ev.clientX - box.left)),
+        y: Math.max(0, Math.min(body.scrollHeight, ev.clientY - box.top + body.scrollTop)),
+      };
+    };
+    const p0 = at(e);
+    const base = e.ctrlKey || e.metaKey || e.shiftKey ? new Set(picked) : new Set<string>();
+    const rowsNow = () => {
+      const box = body.getBoundingClientRect();
+      return [...body.querySelectorAll<HTMLElement>(".sx-tree-row[data-path]")].map((el) => {
+        const r = el.getBoundingClientRect();
+        return { path: el.dataset.path!, top: r.top - box.top + body.scrollTop, bottom: r.bottom - box.top + body.scrollTop, left: r.left - box.left, right: r.right - box.left };
+      });
+    };
+    let moved = false;
+    let last = e;
+    let scroller = 0;
+    const update = (ev: PointerEvent) => {
+      const p = at(ev);
+      if (!moved && Math.hypot(p.x - p0.x, p.y - p0.y) < 4) return;
+      moved = true;
+      marquee = { x0: p0.x, y0: p0.y, x1: p.x, y1: p.y };
+      const top = Math.min(p0.y, p.y), bottom = Math.max(p0.y, p.y);
+      const left = Math.min(p0.x, p.x), right = Math.max(p0.x, p.x);
+      picked.clear();
+      for (const x of base) picked.add(x);
+      for (const r of rowsNow()) if (r.bottom > top && r.top < bottom && r.right > left && r.left < right) picked.add(r.path);
+    };
+    // Perto da borda de cima/baixo a lista rola sozinha
+    const tickScroll = () => {
+      const box = body.getBoundingClientRect();
+      const y = last.clientY;
+      const dy = y < box.top + 24 ? -12 : y > box.bottom - 24 ? 12 : 0;
+      if (dy && moved) {
+        body.scrollTop += dy;
+        update(last);
+      }
+      scroller = requestAnimationFrame(tickScroll);
+    };
+    scroller = requestAnimationFrame(tickScroll);
+    const move = (ev: PointerEvent) => {
+      last = ev;
+      update(ev);
+    };
+    const up = () => {
+      cancelAnimationFrame(scroller);
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      marquee = null;
+      if (!moved && !base.size) {
+        // Clique simples no vazio: limpa a seleção
+        picked.clear();
+        selectedFolder = null;
+      }
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
   }
 
   let movePick = $state<string[] | null>(null);
@@ -1499,6 +1599,7 @@
       popupMenu([
         { text: "Abrir em nova aba", action: () => openFile(node.path, true) },
         ...(fileKind(node.path) === "other" ? [{ text: "Abrir no aplicativo padrão", action: () => openPath(node.path) }] : []),
+        ...(/\.md$/i.test(node.path) ? [{ text: "Duplicar", action: () => duplicateNote(node.path) }] : []),
         "separator",
         ...common,
       ]);
@@ -1513,6 +1614,7 @@
       "separator",
       { text: "Fechar", action: () => closeTab(tab.id, true) },
       { text: "Fechar outras abas", action: () => closeOthers(tab.id) },
+      ...(path && /\.md$/i.test(path) ? (["separator", { text: "Duplicar nota", action: () => duplicateNote(path) }] as MenuEntry[]) : []),
       ...(path && !isView(path)
         ? (["separator", { text: "Mostrar no Explorador", action: () => revealItemInDir(path) }] as MenuEntry[])
         : []),
@@ -1562,6 +1664,7 @@
         typing: false,
         run: () => (activeKind === "markdown" ? tick().then(() => (titleInput?.focus(), titleInput?.select())) : activePath && (renaming = activePath)),
       },
+      { id: "note.duplicate", title: "Duplicar nota atual", icon: "copy", when: !!activePath && /\.md$/i.test(activePath), run: () => activePath && duplicateNote(activePath) },
       { id: "note.move", title: "Mover arquivo atual para…", icon: "folder-input", when: !!activeKind, run: () => activePath && (movePick = [activePath]) },
       { id: "dock", title: showDock ? "Ocultar barra de formatação" : "Mostrar barra de formatação", icon: "bold", when: hasNote, run: toggleDock },
       { id: "note.delete", title: "Excluir arquivo atual", icon: "trash", when: !!activeKind, run: () => activePath && deletePath(activePath) },
@@ -1866,6 +1969,7 @@
         class:is-drop-target={dropFolder === node.path}
         class:is-dragging={dragPaths.includes(node.path)}
         class:is-picked={picked.has(node.path)}
+        data-path={node.path}
         aria-expanded={open}
         draggable="true"
         onclick={(e) => onTreeClick(e, node)}
@@ -1889,6 +1993,7 @@
         class:is-muted={kind === "other"}
         class:is-dragging={dragPaths.includes(node.path)}
         class:is-picked={picked.has(node.path)}
+        data-path={node.path}
         title={relative(node.path)}
         draggable="true"
         onclick={(e) => onTreeClick(e, node)}
@@ -1996,12 +2101,22 @@
             class:is-drop-target={dropFolder === tree.path}
             role="tree"
             tabindex="-1"
+            onpointerdown={startMarquee}
             oncontextmenu={(e) => treeMenu(e, null)}
             ondragover={(e) => tree && onTreeDragOver(e, tree.path)}
             ondragleave={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && (dropFolder = null)}
             ondrop={(e) => tree && onTreeDrop(e, tree.path)}
           >
             {@render treeItems(tree.children)}
+            {#if marquee}
+              <div
+                class="sx-marquee"
+                style:left="{Math.min(marquee.x0, marquee.x1)}px"
+                style:top="{Math.min(marquee.y0, marquee.y1)}px"
+                style:width="{Math.abs(marquee.x1 - marquee.x0)}px"
+                style:height="{Math.abs(marquee.y1 - marquee.y0)}px"
+              ></div>
+            {/if}
           </div>
         {:else if panel === "outline"}
           <div class="sx-sidebar-body">
@@ -2233,7 +2348,7 @@
         {:else}
           <div class="sx-empty">
             <div class="sx-empty-card">
-              <Logo size={56} />
+              <Logo size={48} glyph />
               <h2>{tree ? "Nenhuma nota aberta" : "Bem-vindo ao Silex"}</h2>
               <p>{tree ? "Escolha uma nota na barra lateral ou comece por aqui." : "Abra uma pasta de notas Markdown para começar."}</p>
               {#if tree}

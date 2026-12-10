@@ -454,7 +454,6 @@ input.sx-doc-title:focus {
   border-radius: 8px;
   color: #fff;
   background: var(--sx-tile, hsl(240 4% 50%));
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18);
 }
 .sx-plugin-text {
   flex: 1;
@@ -540,9 +539,6 @@ input.sx-doc-title:focus {
   text-align: center;
   padding-top: var(--sx-space-7);
 }
-.sx-about .sx-logo {
-  filter: drop-shadow(0 10px 24px hsl(220 90% 45% / 0.35));
-}
 .sx-about h2 {
   margin: var(--sx-space-4) 0 var(--sx-space-1) !important;
 }
@@ -562,7 +558,6 @@ input.sx-doc-title:focus {
   display: grid;
   place-items: center;
   background:
-    radial-gradient(1000px 520px at 50% -12%, hsl(var(--sx-accent-h) 90% 55% / 0.16), transparent 65%),
     var(--sx-chrome);
 }
 .sx-vaults.is-modal {
@@ -593,9 +588,6 @@ input.sx-doc-title:focus {
   text-align: center;
   gap: var(--sx-space-3);
   margin-bottom: var(--sx-space-6);
-}
-.sx-vaults-brand .sx-logo {
-  filter: drop-shadow(0 10px 24px hsl(220 90% 45% / 0.35));
 }
 .sx-vaults-brand h1 {
   margin: var(--sx-space-1) 0 0;
@@ -661,8 +653,7 @@ input.sx-doc-title:focus {
   border-radius: 9px;
   font-weight: 700;
   color: #fff;
-  background: linear-gradient(180deg, hsl(var(--sx-avatar-h, 220) 75% 62%), hsl(var(--sx-avatar-h, 220) 70% 48%));
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2);
+  background: hsl(var(--sx-avatar-h, 220) 45% 50%);
 }
 .sx-vault-text {
   flex: 1;

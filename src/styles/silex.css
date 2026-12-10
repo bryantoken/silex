@@ -386,9 +386,6 @@ kbd {
   width: 34px;
   height: 34px;
 }
-.sx-rail-brand .sx-logo {
-  filter: drop-shadow(0 2px 4px hsl(220 90% 40% / 0.3));
-}
 .sx-rail-sep {
   width: 20px;
   height: 1px;
@@ -490,7 +487,7 @@ kbd {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 0 var(--sx-space-2) var(--sx-space-5) var(--sx-space-1);
+  padding: 0 var(--sx-space-2) var(--sx-space-8) var(--sx-space-1);
 }
 
 .sx-splitter {
@@ -894,7 +891,6 @@ kbd {
 }
 .sx-empty-card .sx-logo {
   margin-bottom: var(--sx-space-1);
-  filter: drop-shadow(0 6px 16px hsl(220 90% 45% / 0.3));
 }
 .sx-empty-card h2 {
   margin: var(--sx-space-4) 0 6px;
@@ -934,7 +930,7 @@ kbd {
   flex: 1;
 }
 .sx-empty-actions button > .sx-icon {
-  color: var(--sx-accent);
+  color: var(--sx-text-muted);
 }
 .sx-empty-actions button:hover {
   background: var(--sx-surface-hover);
@@ -993,7 +989,8 @@ button.sx-status-item:hover {
   position: absolute;
   cursor: pointer;
   left: 50%;
-  bottom: var(--sx-space-4);
+  /* Acima da barra de formatação flutuante */
+  bottom: 60px;
   transform: translateX(-50%);
   max-width: min(560px, 80%);
   padding: 10px var(--sx-space-4);
@@ -1122,6 +1119,20 @@ button.sx-status-item:hover {
 }
 .sx-update strong {
   color: var(--sx-text-strong);
+}
+
+/* Seleção por área na árvore: retângulo translúcido na cor de destaque, cantos do iOS */
+.sx-sidebar-body {
+  position: relative;
+}
+.sx-marquee {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  border-radius: 6px;
+  background: hsl(var(--sx-accent-h) 100% 60% / 0.12);
+  box-shadow: inset 0 0 0 1px hsl(var(--sx-accent-h) 100% 60% / 0.55);
+  backdrop-filter: saturate(140%);
 }
 
 /* Seleção múltipla na árvore (Ctrl+clique / Shift+clique) */
