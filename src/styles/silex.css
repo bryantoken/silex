@@ -1,11 +1,21 @@
 /*
- * Silex — sistema visual "zen"
+ * Silex — sistema visual
  *
- * Minimalista e monocromático: superfícies neutras (sem tinta), texto de alto
- * contraste e o preto/branco como acento. A cor fica só onde informa algo
- * (seleção, realce, estados, código). Dois modos: escuro (padrão) e claro,
- * escolhidos por data-theme no <html>. Todos os componentes consomem apenas
- * os tokens --sx-*.
+ * Segue o "Refactoring UI" (a apostila do Tailwind) com a linguagem do iOS:
+ *
+ *  - Cor em HSL, com os tons definidos aqui e em nenhum outro lugar. Os cinzas
+ *    têm um toque frio (matiz 240) em vez de cinza puro.
+ *  - Uma cor primária de verdade (o "tint" do iOS), vinda do matiz de
+ *    Configurações › Aparência: botões principais, links, seleção, interruptores
+ *    e o item ativo. O resto da interface é neutro; a hierarquia vem do peso e
+ *    da cor do texto (forte / normal / suave / apagado), não do tamanho.
+ *  - Escalas fixas: espaço (4 8 12 16 24 32 48 64), tipo (11 12 13 15 18 22 28),
+ *    raio (6 8 12 16) e cinco níveis de sombra com luz vindo de cima.
+ *  - Menos bordas: separação por fundo, sombra e espaço. Bordas só como linha
+ *    fina (hairline) dentro de listas agrupadas.
+ *
+ * Dois modos: escuro (padrão) e claro, por data-theme no <html>. Todos os
+ * componentes consomem só os tokens --sx-*.
  */
 
 :root {
@@ -14,42 +24,47 @@
   /* Base para sobreposições translúcidas: branco no escuro, preto no claro */
   --sx-fg-rgb: 255 255 255;
   /* Fundo dos painéis de vidro (barra de formatação, status) */
-  --sx-glass-rgb: 24 24 24;
-  --sx-scrim: rgb(0 0 0 / 0.5);
-  --sx-scrim-strong: rgb(0 0 0 / 0.6);
+  --sx-glass-rgb: 30 30 34;
+  --sx-scrim: hsl(240 10% 2% / 0.55);
+  --sx-scrim-strong: hsl(240 10% 2% / 0.66);
 
-  /* Superfícies (do fundo da janela para cima) */
-  --sx-chrome: #0e0e0e;
-  --sx-bg: #161616;
-  --sx-surface: #1b1b1b;
-  --sx-surface-raised: #222222;
-  --sx-surface-sunken: #0b0b0b;
-  --sx-surface-hover: rgb(var(--sx-fg-rgb) / 0.055);
-  --sx-surface-active: rgb(var(--sx-fg-rgb) / 0.09);
-  --sx-border: #242424;
-  --sx-border-strong: #333333;
+  /* Superfícies, do fundo da janela para cima (cinzas do iOS, levemente frios) */
+  --sx-chrome: hsl(240 5% 7%);
+  --sx-bg: hsl(240 4% 11%);
+  --sx-surface: hsl(240 4% 13%);
+  --sx-surface-raised: hsl(240 4% 16%);
+  --sx-surface-sunken: hsl(240 5% 8.5%);
+  --sx-surface-hover: rgb(var(--sx-fg-rgb) / 0.06);
+  --sx-surface-active: rgb(var(--sx-fg-rgb) / 0.1);
+  --sx-border: hsl(240 4% 18%);
+  --sx-border-strong: hsl(240 4% 25%);
+  /* Linha fina entre linhas de uma lista agrupada */
+  --sx-hairline: rgb(var(--sx-fg-rgb) / 0.08);
+  /* Fundo das listas agrupadas (cartões de Configurações, cofres, plugins) */
+  --sx-group: hsl(240 4% 14.5%);
 
-  /* Texto */
-  --sx-text-strong: #fafafa;
-  --sx-text: #e6e6e6;
-  --sx-text-muted: #a3a3a3;
-  --sx-text-faint: #6b6b6b;
+  /* Texto: quatro níveis de ênfase */
+  --sx-text-strong: hsl(240 10% 98%);
+  --sx-text: hsl(240 6% 88%);
+  --sx-text-muted: hsl(240 5% 65%);
+  --sx-text-faint: hsl(240 4% 46%);
 
-  /* Acento: monocromático. O matiz (Configurações › Aparência) só tinge a seleção */
-  --sx-accent-h: 220;
-  --sx-accent: #f2f2f2;
-  --sx-accent-hover: #ffffff;
-  --sx-accent-text: #ffffff;
-  --sx-accent-soft: rgb(var(--sx-fg-rgb) / 0.08);
-  --sx-accent-soft-strong: rgb(var(--sx-fg-rgb) / 0.14);
-  --sx-selection: hsl(var(--sx-accent-h) 80% 60% / 0.32);
-  --sx-selection-dim: hsl(var(--sx-accent-h) 20% 60% / 0.16);
-  --sx-on-accent: #0b0b0b;
+  /* Cor primária (tint). O matiz vem de Configurações › Aparência */
+  --sx-accent-h: 214;
+  --sx-accent: hsl(var(--sx-accent-h) 100% 60%);
+  --sx-accent-hover: hsl(var(--sx-accent-h) 100% 66%);
+  --sx-accent-text: hsl(var(--sx-accent-h) 100% 72%);
+  --sx-accent-soft: hsl(var(--sx-accent-h) 100% 60% / 0.14);
+  --sx-accent-soft-strong: hsl(var(--sx-accent-h) 100% 60% / 0.24);
+  --sx-selection: hsl(var(--sx-accent-h) 100% 60% / 0.3);
+  --sx-selection-dim: hsl(var(--sx-accent-h) 40% 60% / 0.16);
+  --sx-on-accent: #fff;
   --sx-mark: hsl(48 95% 58% / 0.26);
 
-  /* Estados */
-  --sx-danger: #ef5350;
-  --sx-success: #34c77b;
+  /* Estados (cores de sistema do iOS) */
+  --sx-danger: hsl(3 100% 61%);
+  --sx-success: hsl(135 64% 50%);
+  --sx-warning: hsl(36 100% 52%);
 
   /* Realce de código */
   --sx-syntax-keyword: hsl(280 60% 76%);
@@ -59,64 +74,95 @@
   --sx-syntax-type: hsl(184 45% 64%);
   --sx-syntax-property: hsl(340 60% 76%);
 
-  /* Tipografia */
+  /* Tipografia: escala fixa (px), sem tamanhos relativos entre componentes */
   --sx-font-ui: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
   --sx-font-text: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
   --sx-font-mono: "JetBrains Mono", "Cascadia Code", ui-monospace, Consolas, monospace;
   --sx-text-xs: 11px;
-  --sx-text-sm: 12.5px;
-  --sx-text-md: 13.5px;
+  --sx-text-sm: 12px;
+  --sx-text-md: 13px;
+  --sx-text-lg: 15px;
+  --sx-text-xl: 18px;
+  --sx-text-2xl: 22px;
+  --sx-text-3xl: 28px;
   --sx-editor-size: 16px;
 
-  /* Forma e ritmo */
-  --sx-radius-sm: 7px;
-  --sx-radius-md: 10px;
-  --sx-radius-lg: 14px;
-  --sx-rail: 48px;
+  /* Espaço: escala fixa */
+  --sx-space-1: 4px;
+  --sx-space-2: 8px;
+  --sx-space-3: 12px;
+  --sx-space-4: 16px;
+  --sx-space-5: 24px;
+  --sx-space-6: 32px;
+  --sx-space-7: 48px;
+  --sx-space-8: 64px;
+
+  /* Forma */
+  --sx-radius-sm: 6px;
+  --sx-radius-md: 8px;
+  --sx-radius-lg: 12px;
+  --sx-radius-xl: 16px;
+  --sx-rail: 52px;
   --sx-bar: 44px;
-  --sx-gap: 6px;
+  --sx-gap: 8px;
   --sx-line-width: 720px;
-  --sx-shadow-canvas: 0 0 0 1px var(--sx-border), 0 8px 28px rgb(0 0 0 / 0.32);
-  --sx-shadow-pop: 0 0 0 1px rgb(var(--sx-fg-rgb) / 0.04) inset, 0 8px 24px rgb(0 0 0 / 0.4);
+
+  /* Profundidade: luz vinda de cima. Cada nível tem duas partes (uma sombra
+     curta e nítida + uma longa e difusa). No escuro as sombras somem no fundo,
+     então os elementos elevados ganham um contorno sutil e um brilho no topo. */
+  --sx-edge: 0 0 0 1px rgb(var(--sx-fg-rgb) / 0.07);
+  --sx-shine: inset 0 1px 0 rgb(var(--sx-fg-rgb) / 0.06);
+  --sx-shadow-1: var(--sx-shine), var(--sx-edge), 0 1px 2px rgb(0 0 0 / 0.3);
+  --sx-shadow-2: var(--sx-shine), var(--sx-edge), 0 1px 3px rgb(0 0 0 / 0.3), 0 4px 10px rgb(0 0 0 / 0.25);
+  --sx-shadow-3: var(--sx-shine), var(--sx-edge), 0 4px 8px rgb(0 0 0 / 0.3), 0 12px 28px rgb(0 0 0 / 0.35);
+  --sx-shadow-4: var(--sx-shine), var(--sx-edge), 0 8px 16px rgb(0 0 0 / 0.3), 0 20px 44px rgb(0 0 0 / 0.4);
+  --sx-shadow-5: var(--sx-shine), var(--sx-edge), 0 12px 24px rgb(0 0 0 / 0.35), 0 32px 72px rgb(0 0 0 / 0.5);
+  --sx-shadow-canvas: var(--sx-edge), 0 1px 2px rgb(0 0 0 / 0.25), 0 8px 24px rgb(0 0 0 / 0.25);
+  /* Nome antigo, usado por temas e plugins */
+  --sx-shadow-pop: var(--sx-shadow-3);
+  --sx-focus: 0 0 0 3px hsl(var(--sx-accent-h) 100% 60% / 0.35);
   --sx-ease: cubic-bezier(0.2, 0, 0, 1);
 }
 
-/* Modo claro: papel branco, tinta preta */
+/* Modo claro: os cinzas agrupados do iOS, papel branco e tinta quase preta */
 :root[data-theme="light"] {
   color-scheme: light;
 
   --sx-fg-rgb: 0 0 0;
   --sx-glass-rgb: 255 255 255;
-  --sx-scrim: rgb(0 0 0 / 0.18);
-  --sx-scrim-strong: rgb(0 0 0 / 0.28);
+  --sx-scrim: hsl(240 10% 10% / 0.2);
+  --sx-scrim-strong: hsl(240 10% 10% / 0.3);
 
-  --sx-chrome: #f6f6f6;
-  --sx-bg: #ffffff;
-  --sx-surface: #fafafa;
-  --sx-surface-raised: #ffffff;
-  --sx-surface-sunken: #f3f3f3;
-  --sx-surface-hover: rgb(0 0 0 / 0.045);
-  --sx-surface-active: rgb(0 0 0 / 0.08);
-  --sx-border: #e8e8e8;
-  --sx-border-strong: #d6d6d6;
+  --sx-chrome: hsl(240 12% 95.5%);
+  --sx-bg: #fff;
+  --sx-surface: hsl(240 14% 98%);
+  --sx-surface-raised: #fff;
+  --sx-surface-sunken: hsl(240 12% 94.5%);
+  --sx-surface-hover: hsl(240 20% 20% / 0.05);
+  --sx-surface-active: hsl(240 20% 20% / 0.09);
+  --sx-border: hsl(240 8% 90%);
+  --sx-border-strong: hsl(240 6% 82%);
+  --sx-hairline: hsl(240 10% 20% / 0.1);
+  --sx-group: #fff;
 
-  --sx-text-strong: #0a0a0a;
-  --sx-text: #1c1c1c;
-  --sx-text-muted: #5f5f5f;
-  --sx-text-faint: #9c9c9c;
+  --sx-text-strong: hsl(240 12% 6%);
+  --sx-text: hsl(240 8% 15%);
+  --sx-text-muted: hsl(240 5% 40%);
+  --sx-text-faint: hsl(240 4% 60%);
 
-  --sx-accent: #111111;
-  --sx-accent-hover: #000000;
-  --sx-accent-text: #000000;
-  --sx-accent-soft: rgb(0 0 0 / 0.06);
-  --sx-accent-soft-strong: rgb(0 0 0 / 0.1);
-  --sx-selection: hsl(var(--sx-accent-h) 90% 55% / 0.22);
-  --sx-selection-dim: hsl(var(--sx-accent-h) 30% 50% / 0.12);
-  --sx-on-accent: #ffffff;
+  --sx-accent: hsl(var(--sx-accent-h) 100% 48%);
+  --sx-accent-hover: hsl(var(--sx-accent-h) 100% 43%);
+  --sx-accent-text: hsl(var(--sx-accent-h) 90% 42%);
+  --sx-accent-soft: hsl(var(--sx-accent-h) 100% 50% / 0.1);
+  --sx-accent-soft-strong: hsl(var(--sx-accent-h) 100% 50% / 0.17);
+  --sx-selection: hsl(var(--sx-accent-h) 100% 55% / 0.22);
+  --sx-selection-dim: hsl(var(--sx-accent-h) 40% 50% / 0.12);
+  --sx-on-accent: #fff;
   --sx-mark: hsl(50 100% 55% / 0.4);
 
-  --sx-danger: #d93a3a;
-  --sx-success: #18925a;
+  --sx-danger: hsl(3 90% 50%);
+  --sx-success: hsl(135 60% 38%);
+  --sx-warning: hsl(32 100% 42%);
 
   --sx-syntax-keyword: hsl(280 55% 42%);
   --sx-syntax-string: hsl(140 50% 30%);
@@ -125,8 +171,16 @@
   --sx-syntax-type: hsl(184 60% 30%);
   --sx-syntax-property: hsl(340 60% 42%);
 
-  --sx-shadow-canvas: 0 0 0 1px var(--sx-border), 0 1px 3px rgb(0 0 0 / 0.04);
-  --sx-shadow-pop: 0 0 0 1px var(--sx-border), 0 8px 24px rgb(0 0 0 / 0.08);
+  /* No claro a sombra basta: sem brilho no topo e com contorno bem leve */
+  --sx-edge: 0 0 0 1px hsl(240 20% 20% / 0.06);
+  --sx-shine: 0 0 #0000;
+  --sx-shadow-1: var(--sx-edge), 0 1px 2px hsl(240 20% 20% / 0.08);
+  --sx-shadow-2: var(--sx-edge), 0 1px 3px hsl(240 20% 20% / 0.08), 0 4px 10px hsl(240 20% 20% / 0.06);
+  --sx-shadow-3: var(--sx-edge), 0 4px 8px hsl(240 20% 20% / 0.06), 0 12px 28px hsl(240 20% 20% / 0.1);
+  --sx-shadow-4: var(--sx-edge), 0 8px 16px hsl(240 20% 20% / 0.06), 0 20px 44px hsl(240 20% 20% / 0.14);
+  --sx-shadow-5: var(--sx-edge), 0 12px 24px hsl(240 20% 20% / 0.08), 0 32px 72px hsl(240 20% 20% / 0.2);
+  --sx-shadow-canvas: var(--sx-edge), 0 1px 2px hsl(240 20% 20% / 0.05), 0 6px 20px hsl(240 20% 20% / 0.05);
+  --sx-focus: 0 0 0 3px hsl(var(--sx-accent-h) 100% 50% / 0.25);
 }
 
 /* ---------- Base ---------- */
@@ -146,7 +200,9 @@ body {
   color: var(--sx-text);
   font-family: var(--sx-font-ui);
   font-size: var(--sx-text-md);
+  line-height: 1.4;
   -webkit-font-smoothing: antialiased;
+  font-feature-settings: "cv11", "ss01";
   user-select: none;
 }
 
@@ -159,13 +215,13 @@ body {
   height: 10px;
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--sx-border-strong);
+  background: rgb(var(--sx-fg-rgb) / 0.16);
   border: 3px solid transparent;
   border-radius: 10px;
   background-clip: padding-box;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background-color: var(--sx-text-faint);
+  background-color: rgb(var(--sx-fg-rgb) / 0.28);
 }
 ::-webkit-scrollbar-corner {
   background: transparent;
@@ -194,13 +250,17 @@ button:disabled {
   flex-shrink: 0;
 }
 
+/* ---------- Botões ----------
+ * Três níveis, pela apostila: a ação principal é sólida na cor primária; a
+ * secundária é um botão cinza discreto; a terciária parece um link. */
+
 .icon-btn {
   display: grid;
   place-items: center;
   width: 30px;
   height: 30px;
   border-radius: var(--sx-radius-md);
-  color: var(--sx-text-faint);
+  color: var(--sx-text-muted);
   transition: background 120ms var(--sx-ease), color 120ms var(--sx-ease);
 }
 .icon-btn.sm {
@@ -210,32 +270,79 @@ button:disabled {
 }
 .icon-btn:not(:disabled):hover {
   background: var(--sx-surface-hover);
-  color: var(--sx-text);
+  color: var(--sx-text-strong);
+}
+.icon-btn:not(:disabled):active {
+  background: var(--sx-surface-active);
 }
 .icon-btn.is-on {
-  color: var(--sx-accent);
+  color: var(--sx-accent-text);
   background: var(--sx-accent-soft);
 }
+.icon-btn.is-on:not(:disabled):hover {
+  color: var(--sx-accent-text);
+  background: var(--sx-accent-soft-strong);
+}
 
-.btn-primary {
-  padding: 7px 14px;
+.btn-primary,
+.btn-ghost,
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sx-space-2);
+  height: 32px;
+  padding: 0 14px;
   border-radius: var(--sx-radius-md);
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background 120ms var(--sx-ease), box-shadow 120ms var(--sx-ease), color 120ms var(--sx-ease), transform 80ms var(--sx-ease);
+}
+.btn-primary {
   background: var(--sx-accent);
   color: var(--sx-on-accent);
   font-weight: 600;
-  transition: background 120ms var(--sx-ease);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.15), inset 0 1px 0 rgb(255 255 255 / 0.14);
 }
-.btn-primary:hover {
+.btn-primary:not(:disabled):hover {
   background: var(--sx-accent-hover);
+}
+.btn-primary:not(:disabled):active,
+.btn-ghost:not(:disabled):active,
+.btn:not(:disabled):active {
+  transform: scale(0.98);
+}
+/* Secundário: preenchimento cinza (o "gray button" do iOS), sem borda */
+.btn-ghost {
+  background: rgb(var(--sx-fg-rgb) / 0.065);
+  color: var(--sx-text);
+}
+.btn-ghost:not(:disabled):hover {
+  background: rgb(var(--sx-fg-rgb) / 0.1);
+  color: var(--sx-text-strong);
+}
+/* Botão elevado, para quando fica sobre uma superfície cinza */
+.btn {
+  background: var(--sx-surface-raised);
+  color: var(--sx-text-strong);
+  box-shadow: var(--sx-shadow-1);
+}
+.btn:not(:disabled):hover {
+  background: color-mix(in srgb, var(--sx-surface-raised) 92%, rgb(var(--sx-fg-rgb)));
 }
 
 kbd {
-  font-family: var(--sx-font-mono);
-  font-size: 10.5px;
-  padding: 1px 5px;
-  border-radius: 4px;
-  border: 1px solid var(--sx-border-strong);
-  border-bottom-width: 2px;
+  display: inline-block;
+  min-width: 18px;
+  font-family: var(--sx-font-ui);
+  font-size: var(--sx-text-xs);
+  font-weight: 500;
+  line-height: 18px;
+  text-align: center;
+  padding: 0 5px;
+  border-radius: 5px;
+  background: rgb(var(--sx-fg-rgb) / 0.07);
+  box-shadow: inset 0 -1px 0 rgb(var(--sx-fg-rgb) / 0.08);
   color: var(--sx-text-muted);
 }
 
@@ -247,31 +354,46 @@ kbd {
   background: var(--sx-chrome);
 }
 
-/* Trilho de ações */
+/* Trilho de ações: navegação em cima, sistema embaixo */
 .sx-rail {
   width: var(--sx-rail);
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  padding: 10px 0;
+  gap: var(--sx-space-1);
+  padding: 10px 0 var(--sx-space-3);
+}
+.sx-rail .icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
 }
 .sx-rail-brand {
   display: grid;
   place-items: center;
-  margin-bottom: 10px;
-  border-radius: 8px;
-  transition: transform 160ms var(--sx-ease);
+  margin-bottom: var(--sx-space-3);
+  border-radius: 9px;
+  transition: transform 160ms var(--sx-ease), filter 160ms var(--sx-ease);
 }
 .sx-rail-brand:hover {
   transform: scale(1.06);
 }
-.sx-logo {
-  color: var(--sx-text-strong);
+.sx-rail-brand:active {
+  transform: scale(0.96);
+}
+.sx-rail-brand .sx-logo {
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.25));
+}
+.sx-rail-sep {
+  width: 20px;
+  height: 1px;
+  margin: var(--sx-space-1) 0;
+  background: var(--sx-hairline);
 }
 .sx-rail-spacer {
   flex: 1;
+  align-self: stretch;
 }
 
 /* Barra lateral */
@@ -280,85 +402,95 @@ kbd {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: var(--sx-gap) 0 var(--sx-gap) 0;
+  padding: var(--sx-gap) 0;
 }
 
 .sx-sidebar-head {
   display: flex;
   align-items: center;
-  gap: 6px;
   height: var(--sx-bar);
-  padding: 0 8px 0 4px;
+  padding: 0 var(--sx-space-2) 0 var(--sx-space-1);
   flex-shrink: 0;
 }
 
+/* Controle segmentado (iOS): trilho cinza, segmento escolhido elevado */
 .sx-segmented {
   display: flex;
   flex: 1;
-  padding: 3px;
+  padding: 2px;
   border-radius: var(--sx-radius-md);
-  background: var(--sx-surface-sunken);
-  border: 1px solid var(--sx-border);
+  background: rgb(var(--sx-fg-rgb) / 0.07);
 }
 .sx-segmented button {
   flex: 1;
-  padding: 4px 8px;
-  border-radius: 5px;
+  padding: 4px var(--sx-space-2);
+  border-radius: var(--sx-radius-sm);
   font-size: var(--sx-text-sm);
   font-weight: 500;
   color: var(--sx-text-muted);
-  transition: background 120ms var(--sx-ease), color 120ms var(--sx-ease);
+  transition: background 140ms var(--sx-ease), color 140ms var(--sx-ease), box-shadow 140ms var(--sx-ease);
 }
 .sx-segmented button:hover {
-  color: var(--sx-text);
+  color: var(--sx-text-strong);
 }
 .sx-segmented button.is-on {
   background: var(--sx-surface-raised);
   color: var(--sx-text-strong);
-  box-shadow: var(--sx-shadow-pop);
+  font-weight: 600;
+  box-shadow: var(--sx-shadow-1);
+}
+:root[data-theme="light"] .sx-segmented button.is-on {
+  background: #fff;
 }
 
 .sx-sidebar-tools {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 2px 8px 6px 10px;
+  gap: var(--sx-space-1);
+  padding: var(--sx-space-1) var(--sx-space-2) var(--sx-space-2) var(--sx-space-1);
   flex-shrink: 0;
 }
+/* Nome do cofre: o título da lista, não um rótulo em caixa alta */
 .sx-vault-name {
-  font-size: var(--sx-text-xs);
+  min-width: 0;
+  font-size: var(--sx-text-md);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--sx-text-faint);
+  color: var(--sx-text-strong);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  padding: 4px 6px;
+  padding: 4px var(--sx-space-2);
   border-radius: var(--sx-radius-sm);
   text-align: left;
 }
 .sx-vault-name:hover {
-  color: var(--sx-text-muted);
   background: var(--sx-surface-hover);
 }
 .sx-vault-name.is-selected {
-  color: var(--sx-accent-text);
+  color: var(--sx-text-strong);
 }
 .sx-sidebar-tools .tools {
   display: flex;
-  gap: 2px;
+  gap: 0;
+  flex-shrink: 0;
+}
+.sx-sidebar-tools .tools .icon-btn {
+  color: var(--sx-text-faint);
+}
+.sx-sidebar-tools .tools .icon-btn:hover {
+  color: var(--sx-text-strong);
 }
 
 .sx-sidebar-body {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 0 6px 24px 8px;
+  padding: 0 var(--sx-space-2) var(--sx-space-5) var(--sx-space-1);
 }
 
 .sx-splitter {
-  width: 6px;
+  width: var(--sx-gap);
   flex-shrink: 0;
   cursor: col-resize;
   position: relative;
@@ -367,10 +499,10 @@ kbd {
   content: "";
   position: absolute;
   top: 50%;
-  left: 2px;
+  left: calc(50% - 1px);
   width: 2px;
-  height: 32px;
-  margin-top: -16px;
+  height: 36px;
+  margin-top: -18px;
   border-radius: 2px;
   background: transparent;
   transition: background 120ms var(--sx-ease);
@@ -388,27 +520,33 @@ kbd {
   gap: 6px;
   width: 100%;
   height: 28px;
-  padding: 0 8px 0 6px;
+  padding: 0 var(--sx-space-2) 0 6px;
   border-radius: var(--sx-radius-sm);
-  color: var(--sx-text-muted);
+  color: var(--sx-text);
   text-align: left;
   transition: background 80ms var(--sx-ease), color 80ms var(--sx-ease);
 }
 .sx-tree-row:not(:disabled):hover {
   background: var(--sx-surface-hover);
-  color: var(--sx-text);
+  color: var(--sx-text-strong);
 }
+/* Nota aberta: realce na cor primária, como a seleção de uma barra lateral do iOS */
 .sx-tree-row.is-active {
+  background: var(--sx-accent-soft);
+  color: var(--sx-text-strong);
+  font-weight: 500;
+}
+.sx-tree-row.is-active:not(:disabled):hover {
+  background: var(--sx-accent-soft-strong);
+}
+.sx-tree-row.is-selected {
   background: var(--sx-surface-active);
   color: var(--sx-text-strong);
 }
-.sx-tree-row.is-selected {
-  background: var(--sx-accent-soft);
-  color: var(--sx-text-strong);
-}
-.sx-tree-row.is-muted:disabled {
+.sx-tree-row.is-muted:disabled,
+.sx-tree-row.is-muted {
   opacity: 1;
-  color: var(--sx-text-faint);
+  color: var(--sx-text-muted);
 }
 .sx-tree-row .chevron {
   color: var(--sx-text-faint);
@@ -436,58 +574,56 @@ kbd {
 .sx-tree-row .ext {
   font-size: 10px;
   font-weight: 600;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--sx-text-faint);
-  padding: 1px 5px;
-  border-radius: 4px;
-  background: var(--sx-surface-hover);
 }
 
 .sx-tree-children {
-  margin-left: 12px;
-  padding-left: 6px;
-  border-left: 1px solid var(--sx-border);
+  margin-left: 13px;
+  padding-left: 5px;
+  border-left: 1px solid var(--sx-hairline);
 }
 .sx-tree-children:hover {
   border-left-color: var(--sx-border-strong);
 }
 
 .sx-sidebar-empty {
-  padding: 24px 12px;
+  padding: var(--sx-space-5) var(--sx-space-3);
   text-align: center;
   color: var(--sx-text-muted);
   line-height: 1.5;
 }
 .sx-sidebar-empty p {
-  margin: 0 0 14px;
+  margin: 0 0 var(--sx-space-4);
 }
 
 /* ---------- Busca ---------- */
 
+/* Campo de busca do iOS: cinza preenchido, sem borda; ao focar ganha o anel */
 .sx-search-box {
   position: relative;
-  margin: 0 8px 6px 4px;
+  margin: 0 var(--sx-space-2) var(--sx-space-2) var(--sx-space-1);
 }
 .sx-search-box input {
   width: 100%;
-  height: 34px;
+  height: 32px;
   padding: 0 10px 0 32px;
   border-radius: var(--sx-radius-md);
-  border: 1px solid var(--sx-border);
-  background: var(--sx-surface-sunken);
-  color: var(--sx-text);
+  border: none;
+  background: rgb(var(--sx-fg-rgb) / 0.07);
+  color: var(--sx-text-strong);
   font: inherit;
   outline: none;
   user-select: text;
-  transition: border-color 120ms var(--sx-ease), box-shadow 120ms var(--sx-ease);
+  transition: background 120ms var(--sx-ease), box-shadow 120ms var(--sx-ease);
 }
 .sx-search-box input::placeholder {
   color: var(--sx-text-faint);
 }
 .sx-search-box input:focus {
-  border-color: var(--sx-accent);
-  box-shadow: 0 0 0 3px var(--sx-accent-soft);
+  background: var(--sx-surface-raised);
+  box-shadow: 0 0 0 1px var(--sx-accent), var(--sx-focus);
 }
 .sx-search-box .sx-icon {
   position: absolute;
@@ -499,18 +635,21 @@ kbd {
 }
 
 .sx-search-help {
-  margin: 0 8px 10px 6px;
+  margin: var(--sx-space-1) var(--sx-space-2) var(--sx-space-3) var(--sx-space-2);
   font-size: var(--sx-text-xs);
   color: var(--sx-text-faint);
-  line-height: 1.6;
+  line-height: 1.8;
 }
 .sx-search-help code {
   font-family: var(--sx-font-mono);
   color: var(--sx-text-muted);
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgb(var(--sx-fg-rgb) / 0.06);
 }
 
 .sx-search-meta {
-  padding: 0 6px 6px;
+  padding: 0 var(--sx-space-2) 6px;
   font-size: var(--sx-text-xs);
   color: var(--sx-text-faint);
 }
@@ -519,7 +658,7 @@ kbd {
   display: block;
   width: 100%;
   text-align: left;
-  padding: 8px 10px;
+  padding: var(--sx-space-2) 10px;
   margin-bottom: 2px;
   border-radius: var(--sx-radius-md);
   transition: background 80ms var(--sx-ease);
@@ -528,11 +667,11 @@ kbd {
   background: var(--sx-surface-hover);
 }
 .sx-result.is-active {
-  background: var(--sx-surface-active);
+  background: var(--sx-accent-soft);
 }
 .sx-result-title {
   color: var(--sx-text-strong);
-  font-weight: 550;
+  font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -546,7 +685,7 @@ kbd {
   margin-top: 1px;
 }
 .sx-result-snippet {
-  margin-top: 4px;
+  margin-top: var(--sx-space-1);
   font-size: var(--sx-text-sm);
   line-height: 1.5;
   color: var(--sx-text-muted);
@@ -579,8 +718,8 @@ kbd {
   flex-shrink: 0;
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 0 4px;
+  gap: 2px;
+  padding: 0 var(--sx-space-1) 2px;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -589,27 +728,30 @@ kbd {
 }
 
 .sx-tab {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 6px;
-  flex: 0 1 190px;
+  flex: 0 1 200px;
   min-width: 90px;
-  height: 32px;
+  height: 30px;
   padding: 0 4px 0 12px;
   border-radius: var(--sx-radius-md);
   color: var(--sx-text-muted);
   font-size: var(--sx-text-sm);
+  font-weight: 500;
   cursor: default;
   transition: background 120ms var(--sx-ease), color 120ms var(--sx-ease);
 }
 .sx-tab:hover {
   background: var(--sx-surface-hover);
-  color: var(--sx-text);
-}
-.sx-tab.is-active {
-  background: var(--sx-surface-raised);
   color: var(--sx-text-strong);
-  box-shadow: var(--sx-shadow-pop);
+}
+/* Aba ativa: da mesma cor da página, como uma folha sobre a mesa */
+.sx-tab.is-active {
+  background: var(--sx-bg);
+  color: var(--sx-text-strong);
+  box-shadow: var(--sx-shadow-1);
 }
 .sx-tab.is-drop-target {
   box-shadow: inset 2px 0 0 var(--sx-accent);
@@ -624,7 +766,7 @@ kbd {
   color: var(--sx-text-faint);
 }
 .sx-tab.is-active .pin {
-  color: var(--sx-text-muted);
+  color: var(--sx-accent);
 }
 .sx-tab .title {
   flex: 1;
@@ -641,6 +783,7 @@ kbd {
   border-radius: 5px;
   color: var(--sx-text-faint);
   opacity: 0;
+  transition: opacity 100ms var(--sx-ease);
 }
 .sx-tab:hover .close,
 .sx-tab.is-active .close {
@@ -648,7 +791,7 @@ kbd {
 }
 .sx-tab .close:hover {
   background: var(--sx-surface-active);
-  color: var(--sx-text);
+  color: var(--sx-text-strong);
 }
 .sx-tabbar-fill {
   flex: 1;
@@ -674,12 +817,15 @@ kbd {
   flex-shrink: 0;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--sx-space-2);
   padding: 0 10px;
 }
 .sx-view-nav {
   display: flex;
   gap: 2px;
+}
+.sx-view-nav .icon-btn {
+  color: var(--sx-text-faint);
 }
 .sx-crumbs {
   flex: 1;
@@ -694,8 +840,12 @@ kbd {
   font-size: var(--sx-text-sm);
   color: var(--sx-text-faint);
 }
+.sx-crumbs .sep {
+  color: var(--sx-border-strong);
+}
 .sx-crumbs .current {
   color: var(--sx-text-muted);
+  font-weight: 500;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -710,69 +860,101 @@ kbd {
   max-width: calc(var(--sx-line-width) + 80px);
   width: 100%;
   margin: 0 auto;
-  padding: 28px 40px 6px;
-  font-size: 2.1em;
-  font-weight: 750;
-  letter-spacing: -0.025em;
+  padding: var(--sx-space-5) 40px var(--sx-space-2);
+  font-size: 2em;
+  font-weight: 700;
+  letter-spacing: -0.022em;
   line-height: 1.15;
   color: var(--sx-text-strong);
   user-select: text;
 }
 
+/* ---------- Estado vazio ---------- */
+
 .sx-empty {
   flex: 1;
   display: grid;
   place-items: center;
-  padding: 24px;
+  padding: var(--sx-space-5);
+  overflow-y: auto;
 }
 .sx-empty-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   text-align: center;
-  max-width: 360px;
+  width: min(380px, 100%);
+}
+.sx-empty-card > .sx-icon {
+  color: var(--sx-text-faint);
+}
+.sx-empty-card .sx-logo {
+  margin-bottom: var(--sx-space-1);
+  filter: drop-shadow(0 6px 16px hsl(220 90% 45% / 0.3));
 }
 .sx-empty-card h2 {
-  margin: 0 0 6px;
-  font-size: 20px;
-  font-weight: 650;
-  letter-spacing: -0.01em;
+  margin: var(--sx-space-4) 0 6px;
+  font-size: var(--sx-text-xl);
+  font-weight: 600;
+  letter-spacing: -0.012em;
   color: var(--sx-text-strong);
 }
 .sx-empty-card p {
-  margin: 0 0 20px;
+  margin: 0 0 var(--sx-space-5);
+  max-width: 32ch;
   color: var(--sx-text-muted);
   line-height: 1.5;
 }
+/* Ações como lista agrupada do iOS: ícone, rótulo e atalho */
 .sx-empty-actions {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  width: 100%;
+  padding: var(--sx-space-1);
+  border-radius: var(--sx-radius-lg);
+  background: var(--sx-surface);
+  box-shadow: var(--sx-edge);
 }
 .sx-empty-actions button {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 9px 12px;
+  gap: var(--sx-space-3);
+  height: 40px;
+  padding: 0 var(--sx-space-3);
   border-radius: var(--sx-radius-md);
   color: var(--sx-text);
+  font-weight: 500;
   text-align: left;
+}
+.sx-empty-actions button > span {
+  flex: 1;
+}
+.sx-empty-actions button > .sx-icon {
+  color: var(--sx-accent);
 }
 .sx-empty-actions button:hover {
   background: var(--sx-surface-hover);
+  color: var(--sx-text-strong);
+}
+.sx-empty-actions.is-single {
+  background: none;
+  box-shadow: none;
+  align-items: center;
 }
 
 /* Barra de status flutuante dentro do canvas */
 .sx-status {
   position: absolute;
-  right: 10px;
-  bottom: 10px;
+  right: var(--sx-space-3);
+  bottom: var(--sx-space-3);
   display: flex;
   align-items: center;
-  gap: 2px;
-  padding: 4px 6px;
+  gap: var(--sx-space-1);
+  padding: 3px var(--sx-space-1);
   border-radius: 999px;
-  background: rgb(var(--sx-glass-rgb) / 0.78);
-  backdrop-filter: blur(10px);
-  border: 1px solid var(--sx-border);
+  background: rgb(var(--sx-glass-rgb) / 0.8);
+  backdrop-filter: blur(12px) saturate(160%);
+  box-shadow: var(--sx-shadow-1);
   font-size: var(--sx-text-xs);
   color: var(--sx-text-faint);
   z-index: 5;
@@ -781,11 +963,14 @@ kbd {
   display: flex;
   align-items: center;
   gap: 5px;
-  padding: 1px 8px;
+  height: 20px;
+  padding: 0 var(--sx-space-2);
+  border-radius: 999px;
   white-space: nowrap;
 }
-.sx-status-item + .sx-status-item {
-  border-left: 1px solid var(--sx-border);
+button.sx-status-item:hover {
+  background: var(--sx-surface-hover);
+  color: var(--sx-text-strong);
 }
 .sx-status-dot {
   width: 6px;
@@ -794,7 +979,7 @@ kbd {
   background: var(--sx-success);
 }
 .sx-status-dot.is-dirty {
-  background: var(--sx-text-faint);
+  background: var(--sx-warning);
 }
 .sx-status-dot.is-saving {
   background: var(--sx-accent);
@@ -804,18 +989,19 @@ kbd {
   position: absolute;
   cursor: pointer;
   left: 50%;
-  bottom: 14px;
+  bottom: var(--sx-space-4);
   transform: translateX(-50%);
   max-width: min(560px, 80%);
-  padding: 8px 14px;
-  border-radius: var(--sx-radius-md);
+  padding: 10px var(--sx-space-4);
+  border-radius: var(--sx-radius-lg);
   background: var(--sx-surface-raised);
-  border: 1px solid var(--sx-border-strong);
-  color: var(--sx-text);
-  box-shadow: var(--sx-shadow-pop);
-  font-size: var(--sx-text-sm);
+  color: var(--sx-text-strong);
+  box-shadow: var(--sx-shadow-4);
+  font-size: var(--sx-text-md);
+  font-weight: 500;
   text-align: left;
   z-index: 6;
+  animation: sx-rise 160ms var(--sx-ease);
 }
 
 /* ---------- Visualização ao vivo (classes geradas pelo editor) ---------- */
@@ -832,9 +1018,8 @@ kbd {
 
 .cm-line.sx-quote {
   border-left: 3px solid var(--sx-accent);
-  padding-left: 14px !important;
+  padding-left: 16px !important;
   color: var(--sx-text-muted);
-  background: linear-gradient(90deg, var(--sx-accent-soft), transparent 60%);
 }
 
 /*
@@ -847,8 +1032,6 @@ kbd {
   font-family: var(--sx-font-mono);
   font-size: 0.88em;
   padding: 0 16px !important;
-  border-left: 1px solid var(--sx-border);
-  border-right: 1px solid var(--sx-border);
 }
 .cm-line.sx-codeblock::before {
   content: "";
@@ -856,19 +1039,17 @@ kbd {
   inset: 0;
   z-index: -20;
   border-radius: inherit;
-  background: var(--sx-surface-sunken);
+  background: rgb(var(--sx-fg-rgb) / 0.045);
   pointer-events: none;
 }
 .cm-line.sx-codeblock-start {
-  border-top: 1px solid var(--sx-border);
-  border-radius: var(--sx-radius-md) var(--sx-radius-md) 0 0;
-  padding-top: 6px !important;
+  border-radius: var(--sx-radius-lg) var(--sx-radius-lg) 0 0;
+  padding-top: 8px !important;
   color: var(--sx-text-faint);
 }
 .cm-line.sx-codeblock-end {
-  border-bottom: 1px solid var(--sx-border);
-  border-radius: 0 0 var(--sx-radius-md) var(--sx-radius-md);
-  padding-bottom: 6px !important;
+  border-radius: 0 0 var(--sx-radius-lg) var(--sx-radius-lg);
+  padding-bottom: 8px !important;
   color: var(--sx-text-faint);
 }
 
@@ -883,7 +1064,7 @@ kbd {
   right: 0;
   top: 50%;
   height: 1px;
-  background: var(--sx-border-strong);
+  background: var(--sx-hairline);
   pointer-events: none;
 }
 
@@ -897,7 +1078,7 @@ kbd {
 .sx-bullet {
   display: inline-block;
   width: 1ch;
-  color: var(--sx-accent);
+  color: var(--sx-text-faint);
   font-weight: 700;
 }
 
@@ -917,21 +1098,23 @@ kbd {
 /* Aviso de nova versão */
 .sx-update {
   position: absolute;
-  right: 16px;
-  bottom: 16px;
+  right: var(--sx-space-4);
+  bottom: var(--sx-space-4);
   z-index: 30;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--sx-space-3);
   max-width: calc(100% - 32px);
-  padding: 8px 8px 8px 14px;
-  border-radius: var(--sx-radius-lg);
-  border: 1px solid var(--sx-border-strong);
+  padding: var(--sx-space-2) var(--sx-space-2) var(--sx-space-2) var(--sx-space-4);
+  border-radius: var(--sx-radius-xl);
   background: var(--sx-surface-raised);
-  box-shadow: var(--sx-shadow-pop);
-  font-size: var(--sx-text-sm);
+  box-shadow: var(--sx-shadow-4);
+  font-size: var(--sx-text-md);
   color: var(--sx-text);
   animation: sx-rise 160ms var(--sx-ease);
+}
+.sx-update > .sx-icon {
+  color: var(--sx-accent);
 }
 .sx-update strong {
   color: var(--sx-text-strong);
@@ -947,10 +1130,11 @@ kbd {
   display: flex;
   align-items: center;
   gap: 2px;
-  margin: 0 8px 6px;
-  padding: 3px 4px 3px 10px;
+  margin: 0 var(--sx-space-2) var(--sx-space-2) var(--sx-space-1);
+  padding: 3px var(--sx-space-1) 3px var(--sx-space-3);
   border-radius: var(--sx-radius-md);
-  background: var(--sx-selection-dim);
+  background: var(--sx-accent-soft);
+  font-weight: 500;
   font-size: var(--sx-text-sm);
   color: var(--sx-text);
 }

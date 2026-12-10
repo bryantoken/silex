@@ -65,8 +65,6 @@
   import ChatPanel, { type ChatSettings } from "./lib/plugins/ChatPanel.svelte";
   import { chatStore } from "./lib/plugins/chat.svelte";
   import type { LinkTarget } from "./lib/editor/context";
-  import JevHome from "./lib/plugins/JevHome.svelte";
-  import Organizer from "./lib/plugins/Organizer.svelte";
   import Mesa from "./lib/plugins/mesa/Mesa.svelte";
   import type { Settings as MesaSettings } from "./lib/plugins/mesa/core";
   import { enabledCore, pluginSettings } from "./lib/plugins/registry";
@@ -79,11 +77,9 @@
   type Doc = { content: string; saved: string };
 
   const GRAPH = "silex:graph";
-  const HOME = "silex:home";
-  const ORGANIZER = "silex:organizer";
   const MESA = "silex:mesa";
-  const VIEW_TITLES: Record<string, string> = { [GRAPH]: "Grafo", [HOME]: "Início", [ORGANIZER]: "Jev Organizer", [MESA]: "Mesa" };
-  const VIEW_ICONS: Record<string, string> = { [GRAPH]: "graph", [HOME]: "search", [ORGANIZER]: "zap", [MESA]: "clipboard" };
+  const VIEW_TITLES: Record<string, string> = { [GRAPH]: "Grafo", [MESA]: "Mesa" };
+  const VIEW_ICONS: Record<string, string> = { [GRAPH]: "graph", [MESA]: "clipboard" };
   const isView = (p: string | null) => !!p && p.startsWith("silex:");
   const AUTOSAVE_MS = 1000;
   const SEARCH_DEBOUNCE_MS = 120;
@@ -91,7 +87,7 @@
     theme: "",
     snippets: [],
     plugins: [],
-    accent_hue: 220,
+    accent_hue: 214,
     color_scheme: "dark",
     font_size: 16,
     line_width: 720,
@@ -165,8 +161,6 @@
 
   // ---------- Plugins nativos ----------
   let core = $derived(enabledCore(config));
-  let jevHomeCfg = $derived(pluginSettings<any>(config, "jev-home"));
-  let organizerCfg = $derived(pluginSettings<any>(config, "jev-organizer"));
   let templaterCfg = $derived(pluginSettings<any>(config, "templater"));
   let excalidrawCfg = $derived(pluginSettings<any>(config, "excalidraw"));
   let exportCfg = $derived(pluginSettings<any>(config, "export"));
@@ -207,7 +201,6 @@
     handle.addEventListener("pointermove", move);
     handle.addEventListener("pointerup", up);
   }
-  let typesafeKey = $state(0);
   let settingsFocus = $state<string | null>(null);
   let promptState = $state<{ title: string; prompts: TplPrompt[]; resolve: (a: string[] | null) => void } | null>(null);
   let mesaCapture = $state<{ text: string; source: string | null; n: number } | null>(null);
@@ -389,19 +382,17 @@
       } catch {
         recent = [];
       }
-      const cfgCore = enabledCore(config);
-      const home = cfgCore.has("jev-home") && pluginSettings<any>(config, "jev-home").onStartup;
-      // Abas fixadas voltam ao reabrir o cofre
+      // Abas fixadas voltam ao reabrir o cofre (vistas que não existem mais, como as do Jev, ficam de fora)
       const pinnedPaths = loadPinned(opened.tree.path);
       const restored: Tab[] = [];
       for (const p of pinnedPaths) {
-        if (!isView(p) && !treeHas(opened.tree, p)) continue;
+        if (isView(p) ? !(p in VIEW_TITLES) : !treeHas(opened.tree, p)) continue;
         if (!isView(p) && fileKind(p) === "markdown") await ensureDoc(p).catch(() => {});
         restored.push({ id: nextTabId++, history: [p], index: 0, pinned: true });
       }
-      const first: Tab = { id: nextTabId++, history: home ? [HOME] : [], index: home ? 0 : -1 };
+      const first: Tab = { id: nextTabId++, history: [], index: -1 };
       tabs = [...restored, first];
-      activeId = restored.length && !home ? restored[0].id : first.id;
+      activeId = restored.length ? restored[0].id : first.id;
       closedTabs = [];
       query = "";
       hits = [];
@@ -413,7 +404,6 @@
         invoke<PluginInfo[]>("list_plugins"),
         invoke<Appearance>("list_appearance"),
       ]);
-      typesafeKey = await invoke<number>("secret_len", { name: "typesafe" });
       notes = await invoke<GraphNote[]>("index_vault");
       docketAgendar(0);
     } catch (e) {
@@ -1185,11 +1175,11 @@
     tab.index = tab.history.length - 1;
   }
 
-  /** Abre (ou foca) uma vista especial: grafo, Jev Home, Organizer, Mesa. */
+  /** Abre (ou foca) uma vista especial: grafo, Mesa. */
   function openView(v: string, reuse = true) {
     const existing = reuse ? tabs.find((t) => pathOf(t) === v) : undefined;
     if (existing) activeId = existing.id;
-    else openFile(v, pathOf(activeTab) !== null && pathOf(activeTab) !== HOME);
+    else openFile(v, pathOf(activeTab) !== null);
   }
   const openGraph = () => openView(GRAPH);
 
@@ -1208,12 +1198,6 @@
   /** Botões das configurações dos plugins (testar chave, reindexar...). */
   async function pluginAction(plugin: string, action: string): Promise<string | void> {
     switch (action) {
-      case "jev-test": {
-        const model = (pluginSettings<any>(config, plugin).model as string) || "jev-latest";
-        const v = await invoke<number>("jev_test", { model });
-        typesafeKey = await invoke<number>("secret_len", { name: "typesafe" });
-        return `Jev funcionando (${v.toFixed(2)}).`;
-      }
       case "jev-test-mesa": {
         const v = await invoke<number>("jev_test", { model: mesaCfg.jevModel || "jev-latest" });
         return `Jev funcionando (${v.toFixed(2)}).`;
@@ -1221,11 +1205,6 @@
       case "llm-test":
         await invoke("llm_test", { provider: mesaCfg.provider, model: mesaCfg.model });
         return "Conexão funcionando.";
-      case "jev-home-reindex":
-        return `${await invoke<number>("jev_home_reindex")} notas indexadas.`;
-      case "organizer-clear":
-        await invoke("organizer_clear");
-        return "Sugestões apagadas.";
       case "docket-sync": {
         const rs = await invoke<any[]>("docket_sincronizar");
         if (!rs.length) return "Nada configurado: preencha o endereço e conecte um projeto.";
@@ -1237,9 +1216,7 @@
   }
 
   function newTab() {
-    // Jev Home: toda aba nova abre a página inicial, como num navegador
-    const home = core.has("jev-home") && jevHomeCfg.newTab;
-    const tab: Tab = { id: nextTabId++, history: home ? [HOME] : [], index: home ? 0 : -1 };
+    const tab: Tab = { id: nextTabId++, history: [], index: -1 };
     tabs.push(tab);
     activeId = tab.id;
   }
@@ -1664,20 +1641,6 @@
           if (ev) ed.moveLines(ev, 1, livePreview);
         } },
       // ----- Plugins nativos -----
-      { id: "jev-home.open", title: "Jev Home: abrir página inicial", hotkey: "Ctrl+Shift+H", icon: "search", when: core.has("jev-home"), run: () => openView(HOME) },
-      { id: "jev-home.open-tab", title: "Jev Home: abrir página inicial em nova aba", icon: "search", when: core.has("jev-home"), run: () => openFile(HOME, true) },
-      { id: "jev-home.reindex", title: "Jev Home: reindexar notas", icon: "refresh", when: core.has("jev-home"), run: async () => notify(`${await invoke<number>("jev_home_reindex")} notas indexadas.`) },
-      { id: "organizer.open", title: "Jev Organizer: abrir sugestões", icon: "zap", when: core.has("jev-organizer"), run: () => openView(ORGANIZER) },
-      { id: "organizer.note", title: "Jev Organizer: analisar nota atual", icon: "zap", when: core.has("jev-organizer") && hasNote, run: async () => {
-          openView(ORGANIZER);
-          const r = await invoke<any>("organizer_scan", { scope: activePath, force: true }).catch(fail);
-          if (r) notify(r.message ?? `Jev: ${r.done - r.errors} nota(s) analisada(s).`);
-        } },
-      { id: "organizer.vault", title: "Jev Organizer: analisar cofre", icon: "zap", when: core.has("jev-organizer"), run: async () => {
-          openView(ORGANIZER);
-          const r = await invoke<any>("organizer_scan", { scope: null, force: false }).catch(fail);
-          if (r) notify(r.message ?? `Jev: ${r.done - r.errors} nota(s) analisada(s).`);
-        } },
       { id: "mesa.open", title: "Mesa: abrir mesa", hotkey: "Ctrl+Shift+M", icon: "clipboard", when: core.has("mesa"), run: () => openView(MESA) },
       { id: "mesa.capture", title: "Mesa: capturar tarefa", hotkey: "Ctrl+Alt+N", icon: "plus", when: core.has("mesa"), run: () => {
           openView(MESA);
@@ -1949,7 +1912,7 @@
 {:else}
   <div class="sx-app" class:has-chat-side={chatMode === "side" && core.has("chat")}>
     <nav class="sx-rail" aria-label="Ações">
-      <button class="sx-rail-brand" title="Cofres" onclick={() => (showVaults = true)}><Logo size={28} /></button>
+      <button class="sx-rail-brand" title="Cofres" onclick={() => (showVaults = true)}><Logo size={30} /></button>
       <button
         class="icon-btn"
         class:is-on={sidebarOpen && panel === "files"}
@@ -1961,23 +1924,18 @@
       <button class="icon-btn" class:is-on={sidebarOpen && panel === "search"} title="Buscar no cofre (Ctrl+Shift+F)" onclick={openSearch}>
         <Icon name="search" />
       </button>
-      <button class="icon-btn" title="Grafo (Ctrl+G)" disabled={!tree} onclick={openGraph}><Icon name="graph" /></button>
-      {#if core.has("jev-home")}
-        <button class="icon-btn" class:is-on={activePath === HOME} title="Jev Home" disabled={!tree} onclick={() => openView(HOME)}><Icon name="target" /></button>
-      {/if}
+      <button class="icon-btn" class:is-on={activePath === GRAPH} title="Grafo (Ctrl+G)" disabled={!tree} onclick={openGraph}><Icon name="graph" /></button>
       {#if core.has("mesa")}
-        <button class="icon-btn" class:is-on={activePath === MESA} title="Mesa" disabled={!tree} onclick={() => openView(MESA)}><Icon name="clipboard" /></button>
+        <button class="icon-btn" class:is-on={activePath === MESA} title="Mesa (Ctrl+Shift+M)" disabled={!tree} onclick={() => openView(MESA)}><Icon name="clipboard" /></button>
       {/if}
       {#if core.has("chat")}
         <button class="icon-btn sx-rail-chat" class:is-on={chatMode !== "closed"} title={chatStore.running ? "Chat — respondendo em segundo plano" : "Chat (Ctrl+J)"} onclick={toggleChat}>
           <Icon name="chat" />{#if chatStore.running && chatMode === "closed"}<i class="sx-rail-badge"></i>{/if}
         </button>
       {/if}
-      {#if core.has("jev-organizer")}
-        <button class="icon-btn" class:is-on={activePath === ORGANIZER} title="Jev Organizer" disabled={!tree} onclick={() => openView(ORGANIZER)}><Icon name="zap" /></button>
-      {/if}
-      <button class="icon-btn" title="Paleta de comandos (Ctrl+P)" onclick={() => openPalette("commands")}><Icon name="command" /></button>
+      <div class="sx-rail-sep"></div>
       <button class="icon-btn" title="Nova nota (Ctrl+N)" disabled={!tree} onclick={() => newNote()}><Icon name="edit" /></button>
+      <button class="icon-btn" title="Paleta de comandos (Ctrl+P)" onclick={() => openPalette("commands")}><Icon name="command" /></button>
       <div class="sx-rail-spacer" data-tauri-drag-region></div>
       <button class="icon-btn" title="Trocar de cofre" onclick={() => (showVaults = true)}><Icon name="vaults" /></button>
       <button class="icon-btn" title="Configurações (Ctrl+,)" disabled={!tree} onclick={() => (settingsOpen = true)}><Icon name="settings" /></button>
@@ -1986,7 +1944,7 @@
     {#if sidebarOpen}
       <aside class="sx-sidebar" style:width="{sidebarWidth}px">
         <div class="sx-sidebar-head" data-tauri-drag-region>
-          <div class="sx-sidetabs" role="tablist">
+          <div class="sx-segmented sx-sidetabs" role="tablist">
             <button role="tab" title="Arquivos" aria-selected={panel === "files"} class:is-on={panel === "files"} onclick={() => (panel = "files")}>
               <Icon name="folder" size={14} /><span>Arquivos</span>
             </button>
@@ -2168,34 +2126,13 @@
             </button>
           </div>
           <div class="sx-crumbs">
-            {#each crumbs as part}<span>{part}</span><span>/</span>{/each}
+            {#each crumbs as part}<span>{part}</span><span class="sep">/</span>{/each}
             {#if activePath}<span class="current">{tabTitle(activePath)}</span>{/if}
           </div>
         </header>
 
         {#if activePath === GRAPH}
           <GraphView {notes} activePath={tabs.map(pathOf).find((p) => p && !isView(p)) ?? null} onopen={(p) => openFile(p, true)} />
-        {:else if activePath === HOME}
-          <JevHome
-            vaultName={tree?.name ?? ""}
-            settings={jevHomeCfg}
-            hasKey={typesafeKey > 0}
-            recent={recent
-              .filter((p) => files.some((f) => f.path === p))
-              .slice(0, 7)
-              .map((p) => ({ abs: p, title: stem(p), folder: relative(dirOf(p)).replace(/\\/g, "/") || "/" }))}
-            onopen={(p, n) => openFile(p, n || jevHomeCfg.openIn === "tab")}
-            onsettings={() => openPluginSettings("jev-home")}
-          />
-        {:else if activePath === ORGANIZER}
-          <Organizer
-            activePath={tabs.map(pathOf).find((p) => p && !isView(p)) ?? null}
-            high={organizerCfg.high}
-            hasKey={typesafeKey > 0}
-            onopen={(rel) => tree && openFile(absFromRel(rel), true)}
-            onnotify={notify}
-            onchanged={() => refreshTree()}
-          />
         {:else if activePath === MESA}
           <Mesa
             settings={mesaCfg}
@@ -2284,31 +2221,31 @@
           {@const path = activePath}
           <div class="sx-empty">
             <div class="sx-empty-card">
-              <Icon name="file" size={40} stroke={1.4} />
+              <Icon name="file" size={44} stroke={1.4} />
               <h2>{baseName(path)}</h2>
               <p>O Silex ainda não visualiza este tipo de arquivo.</p>
               <div class="sx-empty-actions">
-                <button onclick={() => openPath(path)}>Abrir no aplicativo padrão</button>
-                <button onclick={() => revealItemInDir(path)}>Mostrar no Explorador</button>
+                <button onclick={() => openPath(path)}><Icon name="external" size={16} /><span>Abrir no aplicativo padrão</span></button>
+                <button onclick={() => revealItemInDir(path)}><Icon name="folder" size={16} /><span>Mostrar no Explorador</span></button>
               </div>
             </div>
           </div>
         {:else}
           <div class="sx-empty">
             <div class="sx-empty-card">
-              <Logo size={52} />
+              <Logo size={56} />
               <h2>{tree ? "Nenhuma nota aberta" : "Bem-vindo ao Silex"}</h2>
-              <p>{tree ? "Escolha uma nota na barra lateral ou use a paleta de comandos." : "Abra uma pasta de notas Markdown para começar."}</p>
-              <div class="sx-empty-actions">
-                {#if tree}
-                  <button onclick={() => newNote()}>Nova nota <kbd>Ctrl N</kbd></button>
-                  <button onclick={() => openPalette("files")}>Abrir arquivo <kbd>Ctrl O</kbd></button>
-                  <button onclick={() => openPalette("commands")}>Paleta de comandos <kbd>Ctrl P</kbd></button>
-                  <button onclick={openGraph}>Grafo <kbd>Ctrl G</kbd></button>
-                {:else}
-                  <button onclick={pickVault}>Abrir cofre</button>
-                {/if}
-              </div>
+              <p>{tree ? "Escolha uma nota na barra lateral ou comece por aqui." : "Abra uma pasta de notas Markdown para começar."}</p>
+              {#if tree}
+                <div class="sx-empty-actions">
+                  <button onclick={() => newNote()}><Icon name="edit" size={16} /><span>Nova nota</span><kbd>Ctrl N</kbd></button>
+                  <button onclick={() => openPalette("files")}><Icon name="file" size={16} /><span>Abrir arquivo</span><kbd>Ctrl O</kbd></button>
+                  <button onclick={() => openPalette("commands")}><Icon name="command" size={16} /><span>Paleta de comandos</span><kbd>Ctrl P</kbd></button>
+                  <button onclick={openGraph}><Icon name="graph" size={16} /><span>Grafo</span><kbd>Ctrl G</kbd></button>
+                </div>
+              {:else}
+                <button class="btn-primary" onclick={pickVault}>Abrir cofre</button>
+              {/if}
             </div>
           </div>
         {/if}
@@ -2444,10 +2381,9 @@
     commands={hotkeyCommands}
     version={appVersion}
     onvaults={() => ((settingsOpen = false), (showVaults = true))}
-    onclose={async () => {
+    onclose={() => {
       settingsOpen = false;
       settingsFocus = null;
-      typesafeKey = await invoke<number>("secret_len", { name: "typesafe" });
     }}
     onaction={pluginAction}
     focusPlugin={settingsFocus}

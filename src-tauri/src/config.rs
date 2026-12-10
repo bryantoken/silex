@@ -51,7 +51,7 @@ impl Default for VaultConfig {
             theme: String::new(),
             snippets: Vec::new(),
             plugins: Vec::new(),
-            accent_hue: 220,
+            accent_hue: 214,
             color_scheme: "dark".into(),
             font_size: 16,
             line_width: 720,

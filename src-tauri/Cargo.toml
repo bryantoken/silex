@@ -1,6 +1,6 @@
 [package]
 name = "silex"
-version = "0.2.0"
+version = "0.3.0"
 description = "Silex: editor de notas em Markdown, rápido e leve, feito em Rust"
 authors = ["Bryan Zucolotto Borges"]
 license = "PolyForm-Noncommercial-1.0.0"
@@ -41,7 +41,6 @@ docx-rs = "0.4"
 zip = { version = "8.6", default-features = false, features = ["deflate"] }
 pulldown-cmark = "0.13"
 unicode-normalization = "0.1"
-futures = "0.3"
 tokio = { version = "1", features = ["time", "sync"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
