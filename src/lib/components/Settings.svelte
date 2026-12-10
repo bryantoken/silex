@@ -103,12 +103,12 @@
   let section = $state<Section>("appearance");
 
   /** Seções, com o ícone num quadradinho colorido como no app Ajustes */
-  const SECTIONS: { id: Section; label: string; icon: string; tile: string }[] = [
-    { id: "appearance", label: "Aparência", icon: "palette", tile: "hsl(211 62% 52%)" },
-    { id: "editor", label: "Editor", icon: "edit", tile: "hsl(28 62% 52%)" },
-    { id: "plugins", label: "Plugins", icon: "zap", tile: "hsl(265 40% 56%)" },
-    { id: "hotkeys", label: "Atalhos", icon: "command", tile: "hsl(240 4% 50%)" },
-    { id: "about", label: "Sobre", icon: "info", tile: "hsl(240 4% 50%)" },
+  const SECTIONS: { id: Section; label: string; icon: string }[] = [
+    { id: "appearance", label: "Aparência", icon: "palette" },
+    { id: "editor", label: "Editor", icon: "edit" },
+    { id: "plugins", label: "Plugins", icon: "zap" },
+    { id: "hotkeys", label: "Atalhos", icon: "command" },
+    { id: "about", label: "Sobre", icon: "info" },
   ];
 
   /** Cores de destaque sugeridas (as do sistema do iOS) */
@@ -122,7 +122,6 @@
     [140, "Verde"],
     [178, "Turquesa"],
   ];
-  const tile = (h: number) => `hsl(${h} 62% 52%)`;
 
   function set<K extends keyof VaultConfig>(key: K, value: VaultConfig[K]) {
     onconfig({ ...config, [key]: value });
@@ -197,12 +196,12 @@
       <div class="sx-settings-vault" title={vaultName}>{vaultName}</div>
       {#each SECTIONS as s}
         <button class:is-on={section === s.id} onclick={() => (section = s.id)}>
-          <span class="sx-nav-icon" style:--sx-tile={s.tile}><Icon name={s.icon} size={13} stroke={2} /></span>
+          <span class="sx-nav-icon"><Icon name={s.icon} size={17} /></span>
           {s.label}
         </button>
       {/each}
       <div class="sx-settings-spacer"></div>
-      <button onclick={onvaults}><span class="sx-nav-icon" style:--sx-tile="hsl(240 4% 52%)"><Icon name="vaults" size={13} stroke={2} /></span> Trocar de cofre</button>
+      <button onclick={onvaults}><span class="sx-nav-icon"><Icon name="vaults" size={17} /></span> Trocar de cofre</button>
     </nav>
 
     <section class="sx-settings-body">
@@ -305,7 +304,7 @@
             {@const on = core.has(p.id)}
             <div class="sx-plugin" class:is-open={openPlugin === p.id}>
               <div class="sx-plugin-row">
-                <span class="sx-plugin-icon" style:--sx-tile={tile(p.tile)}><Icon name={p.icon} size={16} stroke={2} /></span>
+                <span class="sx-plugin-icon"><Icon name={p.icon} size={20} stroke={1.5} /></span>
                 <div class="sx-plugin-text">
                   <div class="name">{p.name}{#if p.origin !== "—" && p.origin !== p.name} <span class="ver">substitui {p.origin}</span>{/if}</div>
                   <div class="desc">{p.description}</div>
@@ -334,7 +333,7 @@
           {#each plugins as p (p.file)}
             <div class="sx-plugin" class:has-error={!!p.error}>
               <div class="sx-plugin-row">
-                <span class="sx-plugin-icon" style:--sx-tile={tile(p.error ? 4 : 240)}><Icon name="zap" size={16} stroke={2} /></span>
+                <span class="sx-plugin-icon" class:is-error={p.error}><Icon name="zap" size={20} stroke={1.5} /></span>
                 <div class="sx-plugin-text">
                   <div class="name">{p.name} <span class="ver">{p.version}</span></div>
                   {#if p.error}

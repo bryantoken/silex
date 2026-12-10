@@ -25,8 +25,6 @@ export type CorePlugin = {
   origin: string;
   description: string;
   icon: string;
-  /** Matiz do quadradinho colorido do ícone (como no app Ajustes do iOS) */
-  tile: number;
   /** Plugin interno que só continua para quem já o usava: fora da lista para os demais */
   legacy?: boolean;
   defaults: Record<string, unknown>;
@@ -36,7 +34,6 @@ export type CorePlugin = {
 export const CORE_PLUGINS: CorePlugin[] = [
   {
     id: "rustview",
-    tile: 24,
     name: "rustview",
     origin: "Dataview",
     description: "Blocos ```rustview com scripts de sintaxe Rust sobre o índice de páginas (tarefas, propriedades, tags).",
@@ -46,7 +43,6 @@ export const CORE_PLUGINS: CorePlugin[] = [
   },
   {
     id: "templater",
-    tile: 265,
     name: "Templater",
     origin: "Templater",
     description: "Templates com <% tp.* %>: datas, arquivo, frontmatter, perguntas e inclusão de notas.",
@@ -62,7 +58,6 @@ export const CORE_PLUGINS: CorePlugin[] = [
   },
   {
     id: "numerals",
-    tile: 174,
     name: "Numerals",
     origin: "Numerals",
     description: "Blocos ```math viram calculadora: variáveis, porcentagem, @prev, @total e moeda.",
@@ -72,7 +67,6 @@ export const CORE_PLUGINS: CorePlugin[] = [
   },
   {
     id: "export",
-    tile: 4,
     name: "Exportar",
     origin: "Enhancing Export",
     description: "Exporta a nota para PDF, HTML ou Word (.docx), sem Pandoc. Outros formatos se o Pandoc estiver instalado.",
@@ -82,7 +76,6 @@ export const CORE_PLUGINS: CorePlugin[] = [
   },
   {
     id: "canvas",
-    tile: 232,
     name: "Canvas",
     origin: "Canvas (núcleo)",
     description: "Quadros .canvas (formato JSON Canvas): cartões, notas, imagens, links, grupos e conexões.",
@@ -92,7 +85,6 @@ export const CORE_PLUGINS: CorePlugin[] = [
   },
   {
     id: "excalidraw",
-    tile: 330,
     name: "Excalidraw",
     origin: "Excalidraw",
     description: "Desenhos .excalidraw.md no mesmo formato do Obsidian, com o editor oficial do Excalidraw.",
@@ -107,7 +99,6 @@ export const CORE_PLUGINS: CorePlugin[] = [
   },
   {
     id: "excel-paste",
-    tile: 140,
     name: "Excel para tabela",
     origin: "Excel to Markdown Table",
     description: "Colar células copiadas do Excel gera uma tabela Markdown.",
@@ -117,7 +108,6 @@ export const CORE_PLUGINS: CorePlugin[] = [
   },
   {
     id: "mesa",
-    tile: 36,
     name: "Mesa",
     origin: "Mesa",
     description: "Mesa de projetos com tarefas, calendário, sugestões de IA e painel de consumo. Dados em Markdown na pasta Mesa/.",
@@ -174,7 +164,6 @@ export const CORE_PLUGINS: CorePlugin[] = [
   },
   {
     id: "docket",
-    tile: 215,
     legacy: true,
     name: "Docket",
     origin: "—",
@@ -198,7 +187,6 @@ export const CORE_PLUGINS: CorePlugin[] = [
   },
   {
     id: "chat",
-    tile: 211,
     name: "Chat",
     origin: "Copilot / Smart Connections",
     description:

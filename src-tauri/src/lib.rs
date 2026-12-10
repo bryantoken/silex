@@ -282,6 +282,26 @@ pub(crate) fn forget_note(state: &State<VaultState>, path: &Path) -> Res<()> {
     Ok(())
 }
 
+/// Tamanho (bytes) e data de modificação (ms desde 1970) de arquivos do cofre,
+/// para a vista Documentos. Caminhos fora do cofre ou inexistentes viram None.
+#[tauri::command(async)]
+fn files_meta(paths: Vec<String>, state: State<VaultState>) -> Res<Vec<Option<(u64, u64)>>> {
+    let root = vault_root(&state)?;
+    Ok(paths
+        .iter()
+        .map(|p| {
+            let path = ensure_inside(&root, Path::new(p)).ok()?;
+            let meta = fs::metadata(path).ok()?;
+            let modified = meta
+                .modified()
+                .ok()
+                .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                .map_or(0, |d| d.as_millis() as u64);
+            Some((meta.len(), modified))
+        })
+        .collect())
+}
+
 /// Salva a nota e devolve seus metadados atualizados (links/tags para backlinks e grafo).
 #[tauri::command(async)]
 fn save_note(file_path: String, content: String, state: State<VaultState>) -> Res<Note> {
@@ -805,6 +825,7 @@ pub fn run() {
             search_vault,
             read_note,
             save_note,
+            files_meta,
             create_note,
             create_folder,
             rename_path,

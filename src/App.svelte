@@ -47,6 +47,8 @@
   import { relaunch } from "@tauri-apps/plugin-process";
   import VaultPicker, { type SavedVault } from "./lib/components/VaultPicker.svelte";
   import GraphView, { type GraphNote } from "./lib/components/GraphView.svelte";
+  import Gallery from "./lib/views/Gallery.svelte";
+  import Documents from "./lib/views/Documents.svelte";
   import MediaView from "./lib/viewers/MediaView.svelte";
   import PdfView from "./lib/viewers/PdfView.svelte";
   import SheetView from "./lib/viewers/SheetView.svelte";
@@ -78,8 +80,10 @@
 
   const GRAPH = "silex:graph";
   const MESA = "silex:mesa";
-  const VIEW_TITLES: Record<string, string> = { [GRAPH]: "Grafo", [MESA]: "Mesa" };
-  const VIEW_ICONS: Record<string, string> = { [GRAPH]: "graph", [MESA]: "clipboard" };
+  const GALLERY = "silex:gallery";
+  const DOCS = "silex:documents";
+  const VIEW_TITLES: Record<string, string> = { [GRAPH]: "Grafo", [MESA]: "Mesa", [GALLERY]: "Galeria", [DOCS]: "Documentos" };
+  const VIEW_ICONS: Record<string, string> = { [GRAPH]: "graph", [MESA]: "clipboard", [GALLERY]: "photos", [DOCS]: "files" };
   const isView = (p: string | null) => !!p && p.startsWith("silex:");
   const AUTOSAVE_MS = 1000;
   const SEARCH_DEBOUNCE_MS = 120;
@@ -1283,6 +1287,30 @@
   }
   const openGraph = () => openView(GRAPH);
 
+  // Galeria (imagens) e Documentos (o que não é nota nem imagem), a partir da árvore já carregada
+  const libItem = (f: FileNode) => ({ path: f.path, rel: relative(f.path).replace(/\\/g, "/"), name: f.name });
+  let galleryItems = $derived(files.filter((f) => fileKind(f.path) === "image").map(libItem));
+  let docItems = $derived(
+    files
+      .filter((f) => {
+        const k = fileKind(f.path);
+        return k !== "markdown" && k !== "image" && k !== "excalidraw";
+      })
+      .map(libItem),
+  );
+
+  function libraryMenu(e: MouseEvent, path: string) {
+    e.preventDefault();
+    popupMenu([
+      { text: "Abrir em nova aba", action: () => openFile(path, true) },
+      { text: "Abrir no aplicativo padrão", action: () => openPath(path) },
+      "separator",
+      { text: "Mostrar na árvore", action: () => ((sidebarOpen = true), (panel = "files"), reveal(path)) },
+      { text: "Mostrar no Explorador", action: () => revealItemInDir(path) },
+      { text: "Copiar caminho", action: () => navigator.clipboard.writeText(path) },
+    ]);
+  }
+
   /** Caminho absoluto a partir do relativo ao cofre ("pasta/nota.md"). */
   function absFromRel(rel: string) {
     const root = tree?.path ?? "";
@@ -1643,6 +1671,8 @@
       { id: "switcher", title: "Abrir arquivo rapidamente", hotkey: "Ctrl+O", icon: "file", run: () => openPalette("files") },
       { id: "search", title: "Buscar no cofre", hotkey: "Ctrl+Shift+F", icon: "search", run: openSearch },
       { id: "graph", title: "Abrir visualização em grafo", hotkey: "Ctrl+G", icon: "graph", run: openGraph },
+      { id: "gallery", title: "Abrir galeria de imagens", icon: "photos", when: !!tree, run: () => openView(GALLERY) },
+      { id: "documents", title: "Abrir documentos (PDFs, planilhas e outros)", icon: "files", when: !!tree, run: () => openView(DOCS) },
       { id: "settings", title: "Abrir configurações", hotkey: "Ctrl+,", icon: "settings", run: () => (settingsOpen = true) },
       { id: "vaults", title: "Trocar de cofre…", hotkey: "Ctrl+Shift+O", icon: "vaults", run: () => (showVaults = true) },
       {
@@ -2030,6 +2060,8 @@
         <Icon name="search" />
       </button>
       <button class="icon-btn" class:is-on={activePath === GRAPH} title="Grafo (Ctrl+G)" disabled={!tree} onclick={openGraph}><Icon name="graph" /></button>
+      <button class="icon-btn" class:is-on={activePath === GALLERY} title="Galeria" disabled={!tree} onclick={() => openView(GALLERY)}><Icon name="photos" /></button>
+      <button class="icon-btn" class:is-on={activePath === DOCS} title="Documentos" disabled={!tree} onclick={() => openView(DOCS)}><Icon name="files" /></button>
       {#if core.has("mesa")}
         <button class="icon-btn" class:is-on={activePath === MESA} title="Mesa (Ctrl+Shift+M)" disabled={!tree} onclick={() => openView(MESA)}><Icon name="clipboard" /></button>
       {/if}
@@ -2248,6 +2280,10 @@
 
         {#if activePath === GRAPH}
           <GraphView {notes} activePath={tabs.map(pathOf).find((p) => p && !isView(p)) ?? null} onopen={(p) => openFile(p, true)} />
+        {:else if activePath === GALLERY}
+          <Gallery items={galleryItems} onopen={(p, n) => openFile(p, n)} onmenu={libraryMenu} />
+        {:else if activePath === DOCS}
+          <Documents items={docItems} onopen={(p, n) => openFile(p, n)} onmenu={libraryMenu} />
         {:else if activePath === MESA}
           <Mesa
             settings={mesaCfg}
