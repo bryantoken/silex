@@ -1912,7 +1912,7 @@
 {:else}
   <div class="sx-app" class:has-chat-side={chatMode === "side" && core.has("chat")}>
     <nav class="sx-rail" aria-label="Ações">
-      <button class="sx-rail-brand" title="Cofres" onclick={() => (showVaults = true)}><Logo size={30} /></button>
+      <button class="sx-rail-brand" title="Cofres" onclick={() => (showVaults = true)}><Logo size={26} glyph /></button>
       <button
         class="icon-btn"
         class:is-on={sidebarOpen && panel === "files"}
