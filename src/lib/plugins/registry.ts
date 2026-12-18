@@ -38,7 +38,7 @@ export const CORE_PLUGINS: CorePlugin[] = [
     origin: "—",
     description: "Página inicial com busca, hora, notas recentes e atalhos para Notas, Galeria, Documentos e Silex AI.",
     icon: "home",
-    defaults: { newTab: true, clock: true },
+    defaults: { newTab: true, clock: true, wallpaper: "" },
     fields: [
       { key: "newTab", type: "toggle", label: "Abrir o Início em toda aba nova", desc: "Desligado, a aba nova abre vazia; o Início continua no trilho." },
       { key: "clock", type: "toggle", label: "Mostrar hora e data" },

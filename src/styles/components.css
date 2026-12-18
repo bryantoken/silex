@@ -129,14 +129,15 @@ input.sx-doc-title:focus {
   background: var(--sx-accent);
   color: var(--sx-on-accent);
 }
+/* Ícones e atalhos na cor do texto sobre o destaque (escura quando o destaque é claro) */
 .sx-palette-item.is-selected > .sx-icon,
 .sx-palette-item.is-selected .detail {
-  color: rgb(255 255 255 / 0.78);
+  color: color-mix(in srgb, var(--sx-on-accent) 78%, transparent);
 }
 .sx-palette-item.is-selected kbd {
-  background: rgb(255 255 255 / 0.18);
+  background: color-mix(in srgb, var(--sx-on-accent) 16%, transparent);
   box-shadow: none;
-  color: #fff;
+  color: var(--sx-on-accent);
 }
 .sx-palette-item .title {
   flex: 1;
@@ -374,6 +375,42 @@ input.sx-doc-title:focus {
 }
 .sx-hue.is-on {
   box-shadow: 0 0 0 2px var(--sx-group), 0 0 0 4px currentColor;
+}
+.sx-hues.is-off,
+.sx-accent-pick.is-off {
+  opacity: 0.4;
+  pointer-events: none;
+}
+.sx-accent-pick {
+  display: flex;
+  align-items: center;
+  gap: var(--sx-space-2);
+}
+.sx-color {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+.sx-color::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+.sx-color::-webkit-color-swatch {
+  border: 0;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12);
+}
+.sx-hex.sx-input {
+  width: 96px;
+  font-family: var(--sx-font-mono);
+  font-size: var(--sx-text-sm);
+  text-transform: lowercase;
+}
+.sx-hex.is-invalid {
+  box-shadow: inset 0 0 0 1px var(--sx-danger);
 }
 .sx-check {
   display: flex;
@@ -688,39 +725,280 @@ input.sx-doc-title:focus {
   font-size: var(--sx-text-lg);
 }
 
-/* ---------- Início ---------- */
+/* ---------- Início ----------
+ * Logo no centro, hora pequena no canto, wallpaper opcional e vidro líquido
+ * (busca, botões e ícones). Sem sombra projetada em nenhum tema: a forma vem
+ * do vidro (tinta translúcida, desfoque e uma borda de luz).
+ */
+
+/* Receita do vidro (Liquid Glass): material grosso o bastante para ler o que
+   está em cima. Desfoque forte com saturação, uma tinta que escurece (ou clareia)
+   o fundo, um brilho difuso por cima e a borda acesa: mais clara no alto à
+   esquerda, onde bate a luz, e mais fraca embaixo. Valores para fundo liso, escuro. */
 .sx-home {
+  --hg-tint: rgb(255 255 255 / 0.07);
+  --hg-tint-hover: rgb(255 255 255 / 0.11);
+  --hg-sheen: radial-gradient(120% 90% at 20% 0%, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0) 60%);
+  --hg-border: rgb(255 255 255 / 0.08);
+  --hg-rim: linear-gradient(150deg, rgb(255 255 255 / 0.32), rgb(255 255 255 / 0.06) 35%, rgb(255 255 255 / 0.02) 65%, rgb(255 255 255 / 0.16));
+  --hg-light: inset 0 1px 0 rgb(255 255 255 / 0.1);
+  --hg-blur: blur(30px) saturate(190%);
+  --hg-pop: rgb(34 34 38 / 0.82);
+}
+:root[data-theme="light"] .sx-canvas:not(.has-wallpaper) .sx-home {
+  /* Sobre a página branca o vidro vira o cinza agrupado do iOS, com borda nítida */
+  --hg-tint: hsl(240 20% 97% / 0.92);
+  --hg-tint-hover: hsl(240 20% 94.5% / 0.95);
+  --hg-sheen: linear-gradient(transparent, transparent);
+  --hg-border: rgb(0 0 0 / 0.08);
+  --hg-rim: linear-gradient(150deg, rgb(255 255 255 / 0.9), rgb(255 255 255 / 0) 40%);
+  --hg-light: inset 0 1px 0 rgb(255 255 255 / 0.9);
+  --hg-blur: blur(30px) saturate(180%);
+  --hg-pop: rgb(255 255 255 / 0.96);
+}
+/* Sobre um wallpaper: texto claro, como na tela de início do iPhone, nos dois modos.
+   A tinta é escura (fumê) e o desfoque também baixa o brilho do que está atrás,
+   então o texto branco se lê mesmo sobre céu, neve ou areia. */
+.sx-canvas.has-wallpaper {
+  background:
+    linear-gradient(180deg, rgb(0 0 0 / 0.3), rgb(0 0 0 / 0.14) 35%, rgb(0 0 0 / 0.38)),
+    var(--sx-wallpaper) center / cover no-repeat,
+    var(--sx-bg);
+}
+.sx-canvas.has-wallpaper :is(.sx-home, .sx-view-head) {
+  color-scheme: dark;
+  --sx-fg-rgb: 255 255 255;
+  --sx-text-strong: #fff;
+  --sx-text: rgb(255 255 255 / 0.95);
+  --sx-text-muted: rgb(255 255 255 / 0.82);
+  --sx-text-faint: rgb(255 255 255 / 0.68);
+  --sx-hairline: rgb(255 255 255 / 0.14);
+  --sx-surface-hover: rgb(255 255 255 / 0.12);
+  --sx-surface-active: rgb(255 255 255 / 0.18);
+  --sx-accent-text: color-mix(in oklab, var(--sx-accent) 40%, white);
+  --hg-tint: rgb(16 16 20 / 0.46);
+  --hg-tint-hover: rgb(16 16 20 / 0.34);
+  --hg-sheen: radial-gradient(120% 90% at 20% 0%, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0) 55%);
+  --hg-border: rgb(255 255 255 / 0.1);
+  --hg-rim: linear-gradient(150deg, rgb(255 255 255 / 0.6), rgb(255 255 255 / 0.12) 30%, rgb(255 255 255 / 0.04) 60%, rgb(255 255 255 / 0.3));
+  --hg-light: inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 0 24px rgb(255 255 255 / 0.04);
+  --hg-blur: blur(40px) saturate(180%) brightness(0.78);
+  --hg-pop: rgb(20 20 24 / 0.78);
+}
+/* Texto de interface do Início também sobre o wallpaper sem vidro (nome do cofre, hora, títulos) */
+.sx-canvas.has-wallpaper :is(.sx-home-vault, .sx-home-clock, .sx-home-recent h2, .sx-home-browse h1, .sx-home-crumbs, .sx-view-head) {
+  text-shadow: 0 1px 12px rgb(0 0 0 / 0.35);
+}
+.sx-canvas.has-wallpaper .sx-home {
+  background: none;
+}
+
+.sx-home {
+  position: relative;
   height: 100%;
   overflow-y: auto;
   container-type: inline-size;
 }
 .sx-home-main {
-  max-width: 760px;
+  max-width: 720px;
   margin: 0 auto;
-  padding: 8vh var(--sx-space-6) var(--sx-space-8);
+  padding: 9vh var(--sx-space-6) var(--sx-space-8);
 }
+
+/* Logo no centro, nome do cofre discreto embaixo */
 .sx-home-head {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--sx-space-1);
+  gap: var(--sx-space-3);
   margin-bottom: var(--sx-space-6);
 }
-.sx-home-time {
-  font-size: 64px;
-  line-height: 1;
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
+/* Logo completa: a pena sem fundo + o nome. Sobre o wallpaper o texto é sempre
+   claro, então a pena também: a versão clara nos dois temas, com um halo leve. */
+.sx-home-head .sx-logo.has-name {
+  gap: 10px;
+}
+.sx-canvas.has-wallpaper .sx-home-head .sx-logo-pena.on-dark {
+  display: block !important;
+}
+.sx-canvas.has-wallpaper .sx-home-head .sx-logo-pena.on-light {
+  display: none !important;
+}
+.sx-home-head .sx-logo-name {
   color: var(--sx-text-strong);
 }
-.sx-home-date {
-  color: var(--sx-text-muted);
-  font-size: var(--sx-text-lg);
+.sx-canvas.has-wallpaper .sx-home-head .sx-logo {
+  filter: drop-shadow(0 2px 14px rgb(0 0 0 / 0.35));
 }
-.sx-home-date::first-letter {
+.sx-home-vault {
+  color: var(--sx-text-muted);
+  font-size: var(--sx-text-md);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+/* Canto: hora pequena + botão de wallpaper */
+.sx-home-corner {
+  position: absolute;
+  top: var(--sx-space-5);
+  right: var(--sx-space-4);
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: var(--sx-space-2);
+}
+.sx-home-clock {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: var(--sx-text-sm);
+  color: var(--sx-text-faint);
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+.sx-home-clock .time {
+  color: var(--sx-text-muted);
+  font-weight: 600;
+}
+.sx-home-clock .date::first-letter {
   text-transform: uppercase;
 }
+.sx-home-wp-btn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  color: var(--sx-text-muted);
+  opacity: 0.7;
+  transition: opacity 140ms var(--sx-ease), background 140ms var(--sx-ease), color 140ms var(--sx-ease);
+}
+.sx-home-wp-btn:hover,
+.sx-home-wp-btn.is-on {
+  opacity: 1;
+  color: var(--sx-text-strong);
+  background: var(--hg-tint-hover);
+}
+
+/* Elementos de vidro */
+.sx-home-search label,
+.sx-home-apps button,
+.sx-home .sx-group,
+.sx-home-tags button,
+.sx-home-wp,
+.sx-home-results {
+  position: relative;
+  isolation: isolate;
+  background: var(--hg-sheen), var(--hg-tint);
+  backdrop-filter: var(--hg-blur);
+  -webkit-backdrop-filter: var(--hg-blur);
+  border: 1px solid var(--hg-border);
+  box-shadow: var(--hg-light);
+}
+.sx-home-results,
+.sx-home-wp {
+  position: absolute;
+  background: var(--hg-sheen), var(--hg-pop);
+}
+/* Borda acesa: um anel de 1px em degradê desenhado por cima da borda */
+.sx-home-search label::after,
+.sx-home-apps button::after,
+.sx-home .sx-group::after,
+.sx-home-tags button::after,
+.sx-home-wp::after,
+.sx-home-results::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: var(--hg-rim);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 1;
+}
+/* Ícone dos apps: gota de vidro mais clara dentro do cartão */
+.sx-home-app-icon {
+  position: relative;
+  background: radial-gradient(120% 100% at 30% 0%, rgb(255 255 255 / 0.28), rgb(255 255 255 / 0.06) 70%), rgb(var(--sx-fg-rgb) / 0.06);
+  border: 1px solid rgb(var(--sx-fg-rgb) / 0.14);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3);
+}
+:root[data-theme="light"] .sx-canvas:not(.has-wallpaper) .sx-home-app-icon {
+  background: radial-gradient(120% 100% at 30% 0%, #fff, rgb(255 255 255 / 0.5) 70%), rgb(0 0 0 / 0.03);
+  border-color: rgb(0 0 0 / 0.08);
+}
+
+/* Seletor de wallpaper */
+.sx-home-wp {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 360px;
+  padding: var(--sx-space-3);
+  border-radius: var(--sx-radius-xl);
+}
+.sx-home-wp-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.sx-home-wp-grid button {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  border-radius: var(--sx-radius-md);
+  overflow: hidden;
+  background: rgb(var(--sx-fg-rgb) / 0.06);
+  outline: 2px solid transparent;
+  outline-offset: 1px;
+  transition: outline-color 120ms var(--sx-ease);
+}
+.sx-home-wp-grid button:hover {
+  outline-color: rgb(var(--sx-fg-rgb) / 0.35);
+}
+.sx-home-wp-grid button.is-on {
+  outline-color: var(--sx-text-strong);
+}
+.sx-home-wp-grid img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.sx-home-wp-none {
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: var(--sx-text-muted);
+  font-size: var(--sx-text-xs);
+}
+.sx-home-wp-own {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  height: 32px;
+  margin-top: var(--sx-space-3);
+  border-radius: var(--sx-radius-md);
+  background: rgb(var(--sx-fg-rgb) / 0.08);
+  color: var(--sx-text-strong);
+  font-size: var(--sx-text-sm);
+  font-weight: 500;
+}
+.sx-home-wp-own:hover {
+  background: rgb(var(--sx-fg-rgb) / 0.14);
+}
+.sx-home-wp-own.is-on {
+  outline: 2px solid var(--sx-text-strong);
+  outline-offset: 1px;
+}
+
+/* Busca: pílula de vidro */
 .sx-home-search {
   position: relative;
   margin-bottom: var(--sx-space-6);
@@ -729,15 +1007,15 @@ input.sx-doc-title:focus {
   display: flex;
   align-items: center;
   gap: var(--sx-space-2);
-  height: 46px;
-  padding: 0 var(--sx-space-4);
-  border-radius: var(--sx-radius-lg);
-  background: var(--sx-surface-raised);
-  box-shadow: var(--sx-shadow-2);
+  height: 48px;
+  padding: 0 var(--sx-space-4) 0 18px;
+  border-radius: 999px;
   color: var(--sx-text-faint);
+  transition: background 160ms var(--sx-ease), border-color 160ms var(--sx-ease);
 }
 .sx-home-search label:focus-within {
-  box-shadow: var(--sx-shadow-2), var(--sx-focus);
+  background: var(--hg-sheen), var(--hg-tint-hover);
+  border-color: rgb(var(--sx-fg-rgb) / 0.3);
 }
 .sx-home-search input {
   flex: 1;
@@ -749,16 +1027,17 @@ input.sx-doc-title:focus {
   font: inherit;
   font-size: var(--sx-text-lg);
 }
+.sx-home-search input::placeholder {
+  color: var(--sx-text-faint);
+}
 .sx-home-results {
   position: absolute;
   z-index: 5;
-  top: calc(100% + 6px);
+  top: calc(100% + 8px);
   left: 0;
   right: 0;
   padding: var(--sx-space-1);
-  border-radius: var(--sx-radius-lg);
-  background: var(--sx-surface-raised);
-  box-shadow: var(--sx-shadow-4);
+  border-radius: var(--sx-radius-xl);
 }
 .sx-home-results button {
   display: flex;
@@ -780,8 +1059,8 @@ input.sx-doc-title:focus {
   flex-shrink: 0;
 }
 .sx-home-results button.is-selected {
-  background: var(--sx-accent);
-  color: var(--sx-on-accent);
+  background: rgb(var(--sx-fg-rgb) / 0.12);
+  color: var(--sx-text-strong);
 }
 .sx-home-results button.is-selected .sx-icon,
 .sx-home-results button.is-selected .where {
@@ -805,6 +1084,8 @@ input.sx-doc-title:focus {
   text-overflow: ellipsis;
   max-width: 45%;
 }
+
+/* Apps: cartões de vidro com o ícone num squircle de vidro */
 .sx-home-apps {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -817,26 +1098,30 @@ input.sx-doc-title:focus {
   align-items: flex-start;
   gap: 2px;
   padding: var(--sx-space-4);
-  border: 0;
-  border-radius: var(--sx-radius-xl);
-  background: var(--sx-group, var(--sx-surface-raised));
-  box-shadow: var(--sx-shadow-1);
+  border-radius: 20px;
   color: var(--sx-text);
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  transition: background 160ms var(--sx-ease), border-color 160ms var(--sx-ease);
 }
 .sx-home-apps button:hover {
-  transform: translateY(-1px);
-  box-shadow: var(--sx-shadow-2);
+  background: var(--hg-sheen), var(--hg-tint-hover);
+  border-color: rgb(var(--sx-fg-rgb) / 0.22);
 }
 .sx-home-apps button:active {
-  transform: scale(0.98);
+  background: var(--hg-sheen), var(--hg-tint);
 }
-.sx-home-apps .sx-icon {
-  color: var(--sx-accent);
+.sx-home-app-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
   margin-bottom: var(--sx-space-3);
+  border-radius: 12px;
+  color: var(--sx-accent-text);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 .sx-home-apps .label {
   color: var(--sx-text-strong);
@@ -846,6 +1131,12 @@ input.sx-doc-title:focus {
 .sx-home-apps .sub {
   color: var(--sx-text-muted);
   font-size: var(--sx-text-sm);
+}
+
+/* Recentes: lista agrupada de vidro */
+.sx-home .sx-group {
+  border-radius: var(--sx-radius-xl);
+  overflow: hidden;
 }
 .sx-home-recent h2 {
   margin: 0 0 var(--sx-space-2) var(--sx-space-4);
@@ -872,21 +1163,13 @@ input.sx-doc-title:focus {
   flex-shrink: 0;
 }
 .sx-home-row + .sx-home-row {
-  box-shadow: inset 0 1px 0 var(--sx-hairline);
+  border-top: 1px solid var(--sx-hairline);
 }
 .sx-home-row:hover {
-  background: rgb(var(--sx-fg-rgb) / 0.04);
-}
-.sx-home-row:first-child {
-  border-radius: var(--sx-radius-lg) var(--sx-radius-lg) 0 0;
-}
-.sx-home-row:last-child {
-  border-radius: 0 0 var(--sx-radius-lg) var(--sx-radius-lg);
-}
-.sx-home-row:only-child {
-  border-radius: var(--sx-radius-lg);
+  background: rgb(var(--sx-fg-rgb) / 0.06);
 }
 
+/* Navegador de pastas e tags */
 .sx-home-browse {
   padding: var(--sx-space-5) var(--sx-space-7) var(--sx-space-8);
 }
@@ -895,6 +1178,7 @@ input.sx-doc-title:focus {
   align-items: center;
   justify-content: space-between;
   margin-bottom: var(--sx-space-4);
+  padding-right: 72px;
 }
 .sx-home-bar .sx-segmented {
   flex: 0 0 200px;
@@ -906,7 +1190,7 @@ input.sx-doc-title:focus {
   padding: 4px 6px 4px 0;
   border: 0;
   background: none;
-  color: var(--sx-accent);
+  color: var(--sx-accent-text);
   font: inherit;
   font-size: var(--sx-text-lg);
   cursor: pointer;
@@ -938,7 +1222,7 @@ input.sx-doc-title:focus {
   cursor: pointer;
 }
 .sx-home-crumbs button:hover {
-  color: var(--sx-accent);
+  color: var(--sx-text-strong);
 }
 .sx-home-grid {
   display: grid;
@@ -950,7 +1234,7 @@ input.sx-doc-title:focus {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: 4px;
   padding: var(--sx-space-2);
   border: 0;
   border-radius: var(--sx-radius-lg);
@@ -962,7 +1246,7 @@ input.sx-doc-title:focus {
   contain-intrinsic-size: 116px 130px;
 }
 .sx-home-item:hover {
-  background: rgb(var(--sx-fg-rgb) / 0.05);
+  background: rgb(var(--sx-fg-rgb) / 0.07);
 }
 .sx-home-item .name {
   max-width: 100%;
@@ -979,18 +1263,27 @@ input.sx-doc-title:focus {
   color: var(--sx-text-faint);
   font-size: var(--sx-text-xs);
 }
-/* Pasta azul cheia, como no app Arquivos: só a forma, sem quadradinho atrás */
+/* Ícones de vidro: pasta na cor de destaque translúcida, documento em vidro neutro,
+   os dois com a borda acesa. Só desenho, sem sombra. */
+.sx-home-folder,
+.sx-home-doc {
+  display: grid;
+  place-items: center;
+}
 .sx-home-folder {
-  color: hsl(var(--sx-accent-h) 90% 62%);
+  color: var(--sx-accent);
 }
 .sx-home-folder path {
-  fill: currentColor;
-  fill-opacity: 0.9;
-  stroke: hsl(var(--sx-accent-h) 80% 50%);
+  fill: color-mix(in srgb, currentColor 42%, transparent);
+  stroke: color-mix(in oklab, currentColor 55%, white);
+  stroke-width: 1;
 }
 .sx-home-doc {
-  color: var(--sx-text-faint);
   padding: 6px 0;
+  color: rgb(var(--sx-fg-rgb) / 0.75);
+}
+.sx-home-doc path:first-child {
+  fill: rgb(var(--sx-fg-rgb) / 0.1);
 }
 .sx-home-tags {
   display: flex;
@@ -1004,16 +1297,14 @@ input.sx-doc-title:focus {
   gap: 4px;
   height: 32px;
   padding: 0 var(--sx-space-3);
-  border: 0;
   border-radius: 999px;
-  background: rgb(var(--sx-fg-rgb) / 0.06);
   color: var(--sx-text-strong);
   font: inherit;
   font-size: var(--sx-text-sm);
   cursor: pointer;
 }
 .sx-home-tags button:hover {
-  background: var(--sx-accent-soft);
+  background: var(--hg-sheen), var(--hg-tint-hover);
 }
 .sx-home-tags button .sx-icon {
   color: var(--sx-text-faint);
@@ -2181,75 +2472,6 @@ mark.sx-highlight {
 .sx-props-error {
   color: var(--sx-danger);
   font-size: var(--sx-text-sm);
-}
-
-/* ---------- Compatibilidade com temas do Obsidian ----------
- * Valores-base das variáveis documentadas para temas do Obsidian (especificidade
- * zero, então o tema importado sempre vence) e o mapeamento delas para os tokens
- * do Silex. Só vale quando um tema do Obsidian está ativo.
- */
-:where(body.sx-obsidian-theme) {
-  --accent-h: 258;
-  --accent-s: 88%;
-  --accent-l: 66%;
-  --color-base-00: #1e1e1e;
-  --color-base-10: #242424;
-  --color-base-20: #262626;
-  --color-base-25: #2a2a2a;
-  --color-base-30: #363636;
-  --color-base-35: #3f3f3f;
-  --color-base-40: #555555;
-  --color-base-50: #666666;
-  --color-base-60: #999999;
-  --color-base-70: #b3b3b3;
-  --color-base-100: #dadada;
-  --color-accent: hsl(var(--accent-h), var(--accent-s), var(--accent-l));
-  --background-primary: var(--color-base-00);
-  --background-primary-alt: var(--color-base-10);
-  --background-secondary: var(--color-base-20);
-  --background-secondary-alt: var(--color-base-30);
-  --background-modifier-border: var(--color-base-30);
-  --background-modifier-hover: rgb(var(--sx-fg-rgb) / 0.067);
-  --background-modifier-form-field: var(--color-base-25);
-  --interactive-normal: var(--color-base-30);
-  --interactive-accent: var(--color-accent);
-  --interactive-accent-hover: var(--color-accent);
-  --text-normal: var(--color-base-100);
-  --text-muted: var(--color-base-70);
-  --text-faint: var(--color-base-50);
-  --text-accent: var(--color-accent);
-  --text-on-accent: #fff;
-  --text-highlight-bg: rgba(255, 208, 0, 0.4);
-}
-body.sx-obsidian-theme .sx-app,
-body.sx-obsidian-theme .sx-overlay,
-body.sx-obsidian-theme .sx-vaults {
-  --sx-chrome: var(--background-secondary-alt, var(--background-secondary));
-  --sx-surface: var(--background-secondary);
-  --sx-bg: var(--background-primary);
-  --sx-surface-raised: var(--interactive-normal, var(--background-primary-alt));
-  --sx-surface-sunken: var(--background-modifier-form-field, var(--background-primary-alt));
-  --sx-surface-hover: var(--background-modifier-hover);
-  --sx-surface-active: var(--background-modifier-active-hover, var(--background-modifier-hover));
-  --sx-border: var(--background-modifier-border);
-  --sx-border-strong: var(--background-modifier-border-hover, var(--background-modifier-border));
-  --sx-text-strong: var(--text-normal);
-  --sx-text: var(--text-normal);
-  --sx-text-muted: var(--text-muted);
-  --sx-text-faint: var(--text-faint);
-  --sx-accent: var(--interactive-accent);
-  --sx-accent-hover: var(--interactive-accent-hover);
-  --sx-accent-text: var(--text-accent);
-  --sx-accent-soft: color-mix(in srgb, var(--interactive-accent) 14%, transparent);
-  --sx-accent-soft-strong: color-mix(in srgb, var(--interactive-accent) 28%, transparent);
-  --sx-selection: var(--text-selection, color-mix(in srgb, var(--interactive-accent) 30%, transparent));
-  --sx-on-accent: var(--text-on-accent);
-  --sx-mark: var(--text-highlight-bg);
-  --sx-font-text: var(--font-text-theme, var(--sx-font-ui));
-  --sx-font-mono: var(--font-monospace-theme, ui-monospace, monospace);
-}
-body.sx-obsidian-theme .sx-app {
-  background: var(--sx-chrome);
 }
 
 /* ---------- Barra de formatação flutuante (vidro líquido) ---------- */

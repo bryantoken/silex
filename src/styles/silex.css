@@ -49,15 +49,15 @@
   --sx-text-muted: hsl(240 5% 65%);
   --sx-text-faint: hsl(240 4% 46%);
 
-  /* Cor primária (tint). O matiz vem de Configurações › Aparência */
-  --sx-accent-h: 214;
-  --sx-accent: hsl(var(--sx-accent-h) 100% 60%);
-  --sx-accent-hover: hsl(var(--sx-accent-h) 100% 66%);
-  --sx-accent-text: hsl(var(--sx-accent-h) 100% 72%);
-  --sx-accent-soft: hsl(var(--sx-accent-h) 100% 60% / 0.14);
-  --sx-accent-soft-strong: hsl(var(--sx-accent-h) 100% 60% / 0.24);
-  --sx-selection: hsl(var(--sx-accent-h) 100% 60% / 0.3);
-  --sx-selection-dim: hsl(var(--sx-accent-h) 40% 60% / 0.16);
+  /* Cor primária (tint): qualquer cor, escolhida em Configurações › Aparência
+     (o app grava --sx-accent no <html>). Os tons derivados saem dela. */
+  --sx-accent: hsl(214 100% 60%);
+  --sx-accent-hover: color-mix(in oklab, var(--sx-accent) 86%, white);
+  --sx-accent-text: color-mix(in oklab, var(--sx-accent) 72%, white);
+  --sx-accent-soft: color-mix(in srgb, var(--sx-accent) 14%, transparent);
+  --sx-accent-soft-strong: color-mix(in srgb, var(--sx-accent) 24%, transparent);
+  --sx-selection: color-mix(in srgb, var(--sx-accent) 30%, transparent);
+  --sx-selection-dim: color-mix(in srgb, color-mix(in oklab, var(--sx-accent) 45%, hsl(240 4% 60%)) 16%, transparent);
   --sx-on-accent: #fff;
   --sx-mark: hsl(48 95% 58% / 0.26);
 
@@ -120,7 +120,7 @@
   --sx-shadow-canvas: var(--sx-edge), 0 1px 2px rgb(0 0 0 / 0.25), 0 8px 24px rgb(0 0 0 / 0.25);
   /* Nome antigo, usado por temas e plugins */
   --sx-shadow-pop: var(--sx-shadow-3);
-  --sx-focus: 0 0 0 3px hsl(var(--sx-accent-h) 100% 60% / 0.35);
+  --sx-focus: 0 0 0 3px color-mix(in srgb, var(--sx-accent) 35%, transparent);
   --sx-ease: cubic-bezier(0.2, 0, 0, 1);
 }
 
@@ -150,14 +150,12 @@
   --sx-text-muted: hsl(240 5% 40%);
   --sx-text-faint: hsl(240 4% 60%);
 
-  --sx-accent: hsl(var(--sx-accent-h) 100% 48%);
-  --sx-accent-hover: hsl(var(--sx-accent-h) 100% 43%);
-  --sx-accent-text: hsl(var(--sx-accent-h) 90% 42%);
-  --sx-accent-soft: hsl(var(--sx-accent-h) 100% 50% / 0.1);
-  --sx-accent-soft-strong: hsl(var(--sx-accent-h) 100% 50% / 0.17);
-  --sx-selection: hsl(var(--sx-accent-h) 100% 55% / 0.22);
-  --sx-selection-dim: hsl(var(--sx-accent-h) 40% 50% / 0.12);
-  --sx-on-accent: #fff;
+  --sx-accent-hover: color-mix(in oklab, var(--sx-accent) 88%, black);
+  --sx-accent-text: color-mix(in oklab, var(--sx-accent) 78%, black);
+  --sx-accent-soft: color-mix(in srgb, var(--sx-accent) 10%, transparent);
+  --sx-accent-soft-strong: color-mix(in srgb, var(--sx-accent) 17%, transparent);
+  --sx-selection: color-mix(in srgb, var(--sx-accent) 22%, transparent);
+  --sx-selection-dim: color-mix(in srgb, color-mix(in oklab, var(--sx-accent) 45%, hsl(240 4% 50%)) 12%, transparent);
   --sx-mark: hsl(50 100% 55% / 0.4);
 
   --sx-danger: hsl(3 90% 50%);
@@ -180,7 +178,7 @@
   --sx-shadow-4: var(--sx-edge), 0 8px 16px hsl(240 20% 20% / 0.06), 0 20px 44px hsl(240 20% 20% / 0.14);
   --sx-shadow-5: var(--sx-edge), 0 12px 24px hsl(240 20% 20% / 0.08), 0 32px 72px hsl(240 20% 20% / 0.2);
   --sx-shadow-canvas: var(--sx-edge), 0 1px 2px hsl(240 20% 20% / 0.05), 0 6px 20px hsl(240 20% 20% / 0.05);
-  --sx-focus: 0 0 0 3px hsl(var(--sx-accent-h) 100% 50% / 0.25);
+  --sx-focus: 0 0 0 3px color-mix(in srgb, var(--sx-accent) 25%, transparent);
 }
 
 /* ---------- Base ---------- */
@@ -406,6 +404,20 @@ kbd {
   padding: var(--sx-gap) 0;
 }
 
+/* Nome "silex" no topo da lateral, alinhado à pena do trilho (que fica a 10px do topo,
+   numa caixa de 34px). Pinta com a cor de texto do tema (Wordmark.svelte). */
+.sx-sidebar-brand {
+  display: flex;
+  align-items: center;
+  height: 34px;
+  margin-top: calc(10px - var(--sx-gap));
+  padding: 0 var(--sx-space-2) 0 calc(var(--sx-space-1) + 2px); /* alinha com a borda das abas */
+  flex-shrink: 0;
+}
+.sx-sidebar-brand svg {
+  pointer-events: none;
+}
+
 .sx-sidebar-head {
   display: flex;
   align-items: center;
@@ -521,6 +533,8 @@ kbd {
   gap: 6px;
   width: 100%;
   height: 28px;
+  /* Respiro entre linhas: itens selecionados lado a lado não viram um bloco só */
+  margin-block: 2px;
   padding: 0 var(--sx-space-2) 0 6px;
   border-radius: var(--sx-radius-sm);
   color: var(--sx-text);
@@ -1130,8 +1144,8 @@ button.sx-status-item:hover {
   z-index: 3;
   pointer-events: none;
   border-radius: 6px;
-  background: hsl(var(--sx-accent-h) 100% 60% / 0.12);
-  box-shadow: inset 0 0 0 1px hsl(var(--sx-accent-h) 100% 60% / 0.55);
+  background: color-mix(in srgb, var(--sx-accent) 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sx-accent) 55%, transparent);
   backdrop-filter: saturate(140%);
 }
 

@@ -25,11 +25,15 @@ pub struct AppConfig {
 #[derive(Serialize, Deserialize, Debug, Clone)]
 #[serde(default)]
 pub struct VaultConfig {
-    /// Nome do tema em `.silex/themes/<nome>.css`; vazio = tema padrão do Silex
+    /// Tema embutido: vazio = padrão do Silex, "@minimal" = Minimalist
     pub theme: String,
+    /// Não usado mais (snippets CSS saíram); mantido para ler configs antigas
     pub snippets: Vec<String>,
     pub plugins: Vec<String>,
+    /// Matiz da configuração antiga; vale só quando `accent` está vazio
     pub accent_hue: u16,
+    /// Cor de destaque em hex (#rrggbb); vazio = usa `accent_hue`
+    pub accent: String,
     /// "dark", "light" ou "system"
     pub color_scheme: String,
     pub font_size: u16,
@@ -52,6 +56,7 @@ impl Default for VaultConfig {
             snippets: Vec::new(),
             plugins: Vec::new(),
             accent_hue: 214,
+            accent: String::new(),
             color_scheme: "dark".into(),
             font_size: 16,
             line_width: 720,

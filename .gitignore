@@ -22,3 +22,6 @@ static/excalidraw
 Thumbs.db
 desktop.ini
 *.tmp
+
+# Originais dos wallpapers (os reduzidos ficam em static/wallpapers)
+assets/*-unsplash.jpg

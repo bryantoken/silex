@@ -11,6 +11,7 @@
   // "Notas" abre um navegador de pastas no estilo do app Arquivos, ou por tags.
   import Icon from "../components/Icon.svelte";
   import Logo from "../components/Logo.svelte";
+  import { WALLPAPERS, builtinThumb } from "../wallpapers";
 
 
   let {
@@ -22,6 +23,9 @@
     counts,
     clock = true,
     ai = false,
+    wallpaper = "",
+    onwallpaper,
+    onpickwallpaper,
     onopen,
     onview,
     onai,
@@ -36,6 +40,11 @@
     counts: { images: number; docs: number };
     clock?: boolean;
     ai?: boolean;
+    /** "" = nenhum, "builtin:<id>" ou caminho da imagem própria */
+    wallpaper?: string;
+    onwallpaper: (v: string) => void;
+    /** Escolher uma imagem do computador */
+    onpickwallpaper: () => void;
     onopen: (path: string, newTab: boolean) => void;
     onview: (v: "gallery" | "documents") => void;
     onai: () => void;
@@ -50,7 +59,18 @@
     return () => clearInterval(t);
   });
   const timeFmt = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" });
-  const dateFmt = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+  const dateFmt = new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "numeric", month: "short" });
+
+  // ---------- Wallpaper ----------
+  let picking = $state(false);
+  function closePicker(e: PointerEvent) {
+    if (!(e.target as HTMLElement).closest(".sx-home-wp, .sx-home-wp-btn")) picking = false;
+  }
+  $effect(() => {
+    if (!picking) return;
+    window.addEventListener("pointerdown", closePicker, true);
+    return () => window.removeEventListener("pointerdown", closePicker, true);
+  });
 
   // ---------- Busca rápida por título ----------
   let query = $state("");
@@ -123,16 +143,39 @@
 </script>
 
 <div class="sx-home">
+  <div class="sx-home-corner">
+    {#if clock && !browsing}
+      <span class="sx-home-clock" title={new Intl.DateTimeFormat("pt-BR", { dateStyle: "full" }).format(now)}>
+        <span class="date">{dateFmt.format(now).replace(/\./g, "")}</span>
+        <span class="time">{timeFmt.format(now)}</span>
+      </span>
+    {/if}
+    <button class="sx-home-wp-btn" class:is-on={picking} title="Wallpaper" aria-label="Wallpaper" onclick={() => (picking = !picking)}>
+      <Icon name="image" size={15} stroke={1.8} />
+    </button>
+    {#if picking}
+      <div class="sx-home-wp" role="dialog" aria-label="Wallpaper">
+        <div class="sx-home-wp-grid">
+          <button class="sx-home-wp-none" class:is-on={!wallpaper} title="Sem wallpaper" onclick={() => onwallpaper("")}>
+            <Icon name="x" size={16} stroke={1.8} /><span>Nenhum</span>
+          </button>
+          {#each WALLPAPERS as w (w.id)}
+            <button class:is-on={wallpaper === `builtin:${w.id}`} title={w.name} onclick={() => onwallpaper(`builtin:${w.id}`)}>
+              <img src={builtinThumb(w.id)} alt={w.name} loading="lazy" draggable="false" />
+            </button>
+          {/each}
+        </div>
+        <button class="sx-home-wp-own" class:is-on={!!wallpaper && !wallpaper.startsWith("builtin:")} onclick={onpickwallpaper}>
+          <Icon name="plus" size={14} stroke={2} />Usar uma imagem minha…
+        </button>
+      </div>
+    {/if}
+  </div>
   {#if !browsing}
     <div class="sx-home-main">
       <header class="sx-home-head">
-        {#if clock}
-          <div class="sx-home-time">{timeFmt.format(now)}</div>
-          <div class="sx-home-date">{dateFmt.format(now)}</div>
-        {:else}
-          <Logo size={44} glyph />
-          <div class="sx-home-date">{vaultName}</div>
-        {/if}
+        <Logo size={56} glyph name />
+        <div class="sx-home-vault">{vaultName}</div>
       </header>
 
       <div class="sx-home-search" class:has-results={!!query.trim()}>
@@ -161,23 +204,23 @@
 
       <div class="sx-home-apps">
         <button onclick={() => ((browsing = true), (mode = "folders"))}>
-          <Icon name="folder" size={30} stroke={1.4} />
+          <span class="sx-home-app-icon"><Icon name="folder" size={22} stroke={1.6} /></span>
           <span class="label">Notas</span>
           <span class="sub">{notes.length} {notes.length === 1 ? "nota" : "notas"}</span>
         </button>
         <button onclick={() => onview("gallery")}>
-          <Icon name="photos" size={30} stroke={1.4} />
+          <span class="sx-home-app-icon"><Icon name="photos" size={22} stroke={1.6} /></span>
           <span class="label">Galeria</span>
           <span class="sub">{counts.images} {counts.images === 1 ? "imagem" : "imagens"}</span>
         </button>
         <button onclick={() => onview("documents")}>
-          <Icon name="files" size={30} stroke={1.4} />
+          <span class="sx-home-app-icon"><Icon name="files" size={22} stroke={1.6} /></span>
           <span class="label">Documentos</span>
           <span class="sub">{counts.docs} {counts.docs === 1 ? "arquivo" : "arquivos"}</span>
         </button>
         {#if ai}
           <button onclick={onai}>
-            <Icon name="sparkles" size={30} stroke={1.4} />
+            <span class="sx-home-app-icon"><Icon name="sparkles" size={22} stroke={1.6} /></span>
             <span class="label">Silex AI</span>
             <span class="sub">Converse com suas notas</span>
           </button>

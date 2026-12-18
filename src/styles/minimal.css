@@ -1,0 +1,205 @@
+/*
+ * Tema Minimalist: plano e quieto.
+ *
+ *  - Sem sombras, brilhos, vidro, degradês nem efeitos de "apertar" (escala).
+ *    Elevação vira, no máximo, uma linha fina.
+ *  - A cor de destaque vira um cinza neutro (ignora a cor escolhida).
+ *  - No modo foco, as barras somem e só voltam com o mouse por cima delas.
+ *
+ * Ligado por data-style="minimal" no <html>. Importado por último, para vencer
+ * as regras do tema padrão com a mesma especificidade.
+ */
+
+:root[data-style="minimal"] {
+  --sx-edge: 0 0 #0000;
+  --sx-shine: 0 0 #0000;
+  --sx-shadow-1: 0 0 #0000;
+  --sx-shadow-2: 0 0 #0000;
+  /* Menus e janelas flutuantes ainda precisam de um limite: uma linha, sem sombra */
+  --sx-shadow-3: 0 0 0 1px var(--sx-border);
+  --sx-shadow-4: 0 0 0 1px var(--sx-border);
+  --sx-shadow-5: 0 0 0 1px var(--sx-border);
+  --sx-shadow-canvas: 0 0 0 1px var(--sx-hairline);
+  --sx-glass-rgb: 30 30 34;
+
+  /* !important vence a cor que o app grava no style do <html> */
+  /* Monocromático: quase branco no escuro, com texto quase preto por cima */
+  --sx-accent: hsl(240 5% 90%) !important;
+  --sx-on-accent: hsl(240 8% 8%) !important;
+}
+:root[data-style="minimal"][data-theme="light"] {
+  --sx-glass-rgb: 255 255 255;
+  --sx-accent: hsl(240 3% 36%) !important;
+  --sx-on-accent: #fff !important;
+}
+
+:root[data-style="minimal"] *,
+:root[data-style="minimal"] *::before,
+:root[data-style="minimal"] *::after {
+  text-shadow: none !important;
+}
+/* Desfoque só some fora do Início: lá o vidro é o que deixa ler sobre o wallpaper */
+:root[data-style="minimal"] :not(.sx-home, .sx-home *) {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Sombras escritas direto nos componentes */
+:root[data-style="minimal"] .btn-primary,
+:root[data-style="minimal"] .sx-switch::after,
+:root[data-style="minimal"] .sx-dock-btn:hover,
+:root[data-style="minimal"] .sx-media-stage img,
+:root[data-style="minimal"] .sx-media-stage video,
+:root[data-style="minimal"] .cv-node {
+  box-shadow: none;
+}
+:root[data-style="minimal"] .sx-pdf-page {
+  box-shadow: 0 0 0 1px var(--sx-hairline);
+}
+:root[data-style="minimal"] .sx-tab.is-active {
+  box-shadow: none;
+  background: var(--sx-surface-active);
+}
+
+/* Superfícies de vidro viram superfícies chapadas */
+:root[data-style="minimal"] .sx-dock,
+:root[data-style="minimal"][data-theme="light"] .sx-dock {
+  background: var(--sx-surface-raised);
+  border: 1px solid var(--sx-border);
+  box-shadow: none;
+}
+:root[data-style="minimal"] .sx-status {
+  background: var(--sx-bg);
+  box-shadow: none;
+}
+
+/* Nada de "afundar" ou crescer ao clicar ou passar o mouse */
+:root[data-style="minimal"] .btn-primary:not(:disabled):active,
+:root[data-style="minimal"] .btn-ghost:not(:disabled):active,
+:root[data-style="minimal"] .btn:not(:disabled):active,
+:root[data-style="minimal"] .sx-rail-brand:hover,
+:root[data-style="minimal"] .sx-rail-brand:active,
+:root[data-style="minimal"] .sx-dock-btn:active {
+  transform: none;
+}
+
+/* ---------- Modo foco (todos os temas) ----------
+ * Só o texto, num quadro centralizado. Some tudo: abas, barra lateral (fica
+ * oculta mesmo), cabeçalho, status, barra de formatação, chat e os controles da
+ * janela. O trilho de ferramentas aparece ao passar o mouse na borda esquerda;
+ * os controles da janela, no canto superior direito.
+ */
+.sx-rail-focus {
+  display: none;
+}
+.sx-app.is-focus .sx-rail-focus {
+  display: grid;
+}
+.sx-app.is-focus :is(.sx-splitter, .sx-chat-side, .sx-status, .sx-view-head, .sx-dock),
+.sx-app.is-focus:not(.has-float-side) .sx-sidebar {
+  display: none !important;
+}
+/* Abas viram só uma faixa fina para arrastar a janela. Com o mouse no topo
+   (ou sobre os controles da janela) a faixa cresce e os controles aparecem. */
+.sx-app.is-focus .sx-tabbar {
+  height: 12px;
+  padding: 0;
+  transition: height 180ms var(--sx-ease);
+}
+:root:has(.sx-app.is-focus .sx-tabbar:hover, .sx-winctl:hover) .sx-app.is-focus .sx-tabbar {
+  height: calc(var(--sx-bar) - 2px);
+}
+.sx-app.is-focus .sx-tabbar > :not(.sx-tabbar-fill) {
+  display: none;
+}
+.sx-app.is-focus .sx-main {
+  padding: 0 var(--sx-gap) var(--sx-gap) !important;
+}
+.sx-app.is-focus .sx-canvas {
+  width: 100%;
+}
+/* Trilho e painel flutuantes: superfície sólida, sem vidro, com uma linha fina */
+.sx-app.is-focus .sx-rail,
+.sx-app.has-float-side .sx-sidebar {
+  background: var(--sx-surface);
+  border: 1px solid var(--sx-border);
+  box-shadow: none;
+}
+.sx-app.is-focus .sx-rail {
+  position: fixed;
+  top: var(--sx-gap);
+  bottom: var(--sx-gap);
+  left: var(--sx-gap);
+  z-index: 50;
+  padding-top: var(--sx-space-3);
+  border-radius: 18px;
+  opacity: 0;
+  transform: translateX(calc(-100% - var(--sx-gap) + 36px));
+  transition: opacity 200ms var(--sx-ease), transform 240ms var(--sx-ease);
+}
+/* O trilho visível fica a 8px da borda: sem isto, o mouse colado na borda saía
+   dele, ele se escondia, voltava a ficar sob o mouse e piscava sem parar.
+   Esta faixa invisível vai junto e cobre o vão até a borda da janela. */
+.sx-app.is-focus .sx-rail::before {
+  content: "";
+  position: absolute;
+  top: calc(-1 * var(--sx-gap));
+  bottom: calc(-1 * var(--sx-gap));
+  right: 100%;
+  width: calc(var(--sx-gap) + 4px);
+}
+.sx-app.is-focus .sx-rail:is(:hover, :focus-within),
+.sx-app.has-float-side .sx-rail {
+  opacity: 1;
+  transform: none;
+  transition-duration: 140ms, 180ms;
+}
+.sx-app.has-float-side .sx-sidebar-brand {
+  display: none;
+}
+/* Arquivos / Busca abertos pelo trilho: painel flutuante ao lado dele */
+.sx-app.has-float-side .sx-sidebar {
+  display: flex !important;
+  position: fixed;
+  top: var(--sx-gap);
+  bottom: var(--sx-gap);
+  left: calc(var(--sx-gap) * 2 + var(--sx-rail));
+  z-index: 49;
+  max-width: calc(100vw - var(--sx-rail) - 48px);
+  padding: var(--sx-gap) 0;
+  border-radius: 18px;
+}
+:root:has(.sx-app.is-focus) .sx-winctl {
+  opacity: 0;
+  transition: opacity 200ms var(--sx-ease);
+}
+:root:has(.sx-app.is-focus .sx-tabbar:hover, .sx-winctl:hover):has(.sx-app.is-focus) .sx-winctl {
+  opacity: 1;
+}
+/* Minimalist: o quadro se funde ao fundo */
+:root[data-style="minimal"] .sx-app.is-focus {
+  background: var(--sx-bg);
+}
+:root[data-style="minimal"] .sx-app.is-focus .sx-canvas {
+  box-shadow: none;
+}
+
+/* Início: o vidro fica chapado (sem brilho nem borda de luz) */
+:root[data-style="minimal"] .sx-home,
+:root[data-style="minimal"] .sx-canvas.has-wallpaper :is(.sx-home, .sx-view-head) {
+  --hg-sheen: linear-gradient(transparent, transparent);
+  --hg-light: 0 0 #0000;
+  --hg-rim: linear-gradient(transparent, transparent);
+}
+
+/* Destaque quase branco no escuro: a bolinha do interruptor ligado fica escura */
+:root[data-style="minimal"]:not([data-theme="light"]) .sx-switch:checked::after {
+  background: var(--sx-on-accent);
+}
+
+/* Destaque quase branco no escuro: item ativo vira pílula clara com ícone escuro */
+:root[data-style="minimal"]:not([data-theme="light"]) .icon-btn.is-on,
+:root[data-style="minimal"]:not([data-theme="light"]) .icon-btn.is-on:not(:disabled):hover {
+  background: var(--sx-accent);
+  color: var(--sx-on-accent);
+}

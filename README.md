@@ -47,7 +47,7 @@ Abrindo o mesmo cofre (909 notas) na mesma máquina, com o app parado: **244 MB 
 
 **Plugins de terceiros** em WebAssembly, isolados (sem acesso a disco ou rede): [docs/plugins.md](docs/plugins.md)
 
-**Aparência:** modos escuro e claro (ou o do sistema), minimalistas e monocromáticos, além de temas e snippets CSS.
+**Aparência:** modos escuro e claro (ou o do sistema), cor de destaque livre (qualquer hex), tema padrão ou Minimalist (sem sombras nem efeitos 3D) e modo foco (`Ctrl+Alt+F`).
 
 ## Chat de IA
 

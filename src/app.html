@@ -11,6 +11,8 @@
         var s = localStorage.getItem("silex.scheme") || "dark";
         document.documentElement.dataset.theme = s === "system" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : s;
         document.documentElement.dataset.style = localStorage.getItem("silex.style") || "";
+        var a = localStorage.getItem("silex.accent");
+        if (a) document.documentElement.style.setProperty("--sx-accent", a);
       } catch (e) {}
     </script>
     %sveltekit.head%
