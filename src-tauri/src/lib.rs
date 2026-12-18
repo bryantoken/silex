@@ -761,49 +761,6 @@ fn save_vault_config(config: VaultConfig, state: State<VaultState>) -> Res<Vec<P
     Ok(host.infos().to_vec())
 }
 
-#[derive(Serialize)]
-struct Appearance {
-    themes: Vec<String>,
-    snippets: Vec<String>,
-    dir: String,
-}
-
-fn css_names(dir: &Path) -> Vec<String> {
-    let mut names: Vec<String> = fs::read_dir(dir)
-        .into_iter()
-        .flatten()
-        .flatten()
-        .map(|e| e.path())
-        .filter(|p| p.extension().and_then(|s| s.to_str()) == Some("css"))
-        .filter_map(|p| p.file_stem().map(|s| s.to_string_lossy().to_string()))
-        .collect();
-    names.sort();
-    names
-}
-
-#[tauri::command(async)]
-fn list_appearance(state: State<VaultState>) -> Res<Appearance> {
-    let root = vault_root(&state)?;
-    let silex = root.join(".silex");
-    Ok(Appearance {
-        themes: css_names(&silex.join("themes")),
-        snippets: css_names(&silex.join("snippets")),
-        dir: silex.to_string_lossy().to_string(),
-    })
-}
-
-#[tauri::command(async)]
-fn read_css(kind: String, name: String, state: State<VaultState>) -> Res<String> {
-    let root = vault_root(&state)?;
-    let folder = match kind.as_str() {
-        "theme" => "themes",
-        "snippet" => "snippets",
-        _ => return Err("Tipo inválido".into()),
-    };
-    let path = root.join(".silex").join(folder).join(format!("{}.css", validate_name(&name)?));
-    fs::read_to_string(path).map_err(err)
-}
-
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let builder = tauri::Builder::default().plugin(tauri_plugin_opener::init());
@@ -828,6 +785,8 @@ pub fn run() {
             save_note,
             files_meta,
             thumbs::thumbnail,
+            thumbs::wallpaper_ready,
+            thumbs::import_wallpaper,
             create_note,
             create_folder,
             rename_path,
@@ -856,8 +815,6 @@ pub fn run() {
             run_plugin_command,
             plugins_dir,
             save_vault_config,
-            list_appearance,
-            read_css,
             native::secret_len,
             native::set_secret,
             native::jev_test,

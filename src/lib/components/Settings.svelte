@@ -3,7 +3,10 @@
     theme: string;
     snippets: string[];
     plugins: string[];
+    /** Matiz da configuração antiga; vale só quando accent está vazio */
     accent_hue: number;
+    /** Cor de destaque em hex (#rrggbb) */
+    accent?: string;
     color_scheme: "dark" | "light" | "system";
     font_size: number;
     line_width: number;
@@ -27,7 +30,6 @@
     enabled: boolean;
     error: string | null;
   };
-  export type Appearance = { themes: string[]; snippets: string[]; dir: string };
   /** Comando que aceita atalho: id, nome e atalho padrão (formato "Ctrl+Shift+F") */
   export type HotkeyCommand = { id: string; title: string; hotkey?: string };
 </script>
@@ -39,16 +41,15 @@
   import Logo from "./Logo.svelte";
   import PluginSettings from "../plugins/PluginSettings.svelte";
   import { CORE_PLUGINS, listedCore, enabledCore, toggledCore, pluginSettings } from "../plugins/registry";
+  import { THEME_MINIMAL, accentOf, normalizeHex } from "../appearance";
 
   type Props = {
     config: VaultConfig;
-    appearance: Appearance;
     plugins: PluginInfo[];
     vaultName: string;
     onconfig: (c: VaultConfig) => void;
     oninstall: () => void;
     onopenplugins: () => void;
-    onopenthemes: () => void;
     /** Todos os comandos da paleta (para editar atalhos) */
     commands: HotkeyCommand[];
     version: string;
@@ -61,13 +62,11 @@
   };
   let {
     config,
-    appearance,
     plugins,
     vaultName,
     onconfig,
     oninstall,
     onopenplugins,
-    onopenthemes,
     commands,
     version,
     onvaults,
@@ -109,16 +108,24 @@
   ];
 
   /** Cores de destaque sugeridas (as do sistema do iOS) */
-  const HUES: [number, string][] = [
-    [214, "Azul"],
-    [250, "Índigo"],
-    [280, "Roxo"],
-    [330, "Rosa"],
-    [4, "Vermelho"],
-    [28, "Laranja"],
-    [140, "Verde"],
-    [178, "Turquesa"],
+  const SWATCHES: [string, string][] = [
+    ["#338bff", "Azul"],
+    ["#5e5ce6", "Índigo"],
+    ["#bf5af2", "Roxo"],
+    ["#ff375f", "Rosa"],
+    ["#ff453a", "Vermelho"],
+    ["#ff9f0a", "Laranja"],
+    ["#30d158", "Verde"],
+    ["#40c8e0", "Turquesa"],
   ];
+  let accent = $derived(accentOf(config));
+  let minimal = $derived(config.theme === THEME_MINIMAL);
+  /** Texto do campo hex enquanto se digita (só grava quando é uma cor válida) */
+  let hexDraft = $state<string | null>(null);
+  function setAccent(v: string) {
+    const hex = normalizeHex(v);
+    if (hex) set("accent", hex);
+  }
 
   function set<K extends keyof VaultConfig>(key: K, value: VaultConfig[K]) {
     onconfig({ ...config, [key]: value });
@@ -216,56 +223,68 @@
             </div>
           </div>
           <div class="sx-setting">
-            <div><div class="name">Cor de destaque</div><div class="desc">Botões principais, links, seleção e o item ativo.</div></div>
-            <div class="sx-hues">
-              {#each HUES as [h, name]}
+            <div>
+              <div class="name">Cor de destaque</div>
+              <div class="desc">{minimal ? "O tema Minimalist usa um cinza neutro no lugar da cor." : "Botões principais, links, seleção e o item ativo."}</div>
+            </div>
+            <div class="sx-hues" class:is-off={minimal}>
+              {#each SWATCHES as [hex, name]}
                 <button
                   class="sx-hue"
-                  class:is-on={config.accent_hue === h}
-                  style:background="hsl({h} 90% 56%)"
-                  style:color="hsl({h} 90% 56%)"
+                  class:is-on={accent === hex}
+                  style:background={hex}
+                  style:color={hex}
                   title={name}
                   aria-label={name}
-                  onclick={() => set("accent_hue", h)}
+                  disabled={minimal}
+                  onclick={() => setAccent(hex)}
                 ></button>
               {/each}
             </div>
           </div>
           <div class="sx-setting">
-            <div><div class="name">Matiz</div><div class="desc">Ajuste fino da cor de destaque.</div></div>
-            <input type="range" min="0" max="359" value={config.accent_hue} oninput={(e) => set("accent_hue", +e.currentTarget.value)} />
+            <div><div class="name">Cor personalizada</div><div class="desc">Qualquer cor, em hexadecimal.</div></div>
+            <div class="sx-accent-pick" class:is-off={minimal}>
+              <input
+                type="color"
+                class="sx-color"
+                value={accent}
+                disabled={minimal}
+                title="Escolher cor"
+                oninput={(e) => setAccent(e.currentTarget.value)}
+              />
+              <input
+                type="text"
+                class="sx-input sx-hex"
+                spellcheck="false"
+                maxlength="7"
+                disabled={minimal}
+                value={hexDraft ?? accent}
+                class:is-invalid={hexDraft !== null && !normalizeHex(hexDraft)}
+                oninput={(e) => {
+                  hexDraft = e.currentTarget.value;
+                  setAccent(hexDraft);
+                }}
+                onblur={() => (hexDraft = null)}
+                onkeydown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+              />
+            </div>
           </div>
         </div>
 
         <div class="sx-group">
           <div class="sx-setting">
-            <div><div class="name">Tema</div><div class="desc">Silex segue o sistema visual do app; Velocity usa vidro sobre um fundo em degradê.</div></div>
-            <select value={config.theme} onchange={(e) => set("theme", e.currentTarget.value)}>
-              <option value="">Silex (padrão)</option>
-              <option value="@velocity">Velocity (vidro)</option>
-              {#each appearance.themes as t}<option value={t}>{t}</option>{/each}
-            </select>
-          </div>
-          <div class="sx-setting-group">
-            <div class="name">Snippets CSS</div>
-            {#if appearance.snippets.length}
-              {#each appearance.snippets as s}
-                <label class="sx-check">
-                  <input
-                    type="checkbox"
-                    checked={config.snippets.includes(s)}
-                    onchange={(e) => set("snippets", toggleIn(config.snippets, s, e.currentTarget.checked))}
-                  />
-                  {s}
-                </label>
+            <div>
+              <div class="name">Tema</div>
+              <div class="desc">Minimalist tira sombras e efeitos de profundidade, usa destaque cinza e, no modo foco, só mostra as barras sob o mouse.</div>
+            </div>
+            <div class="sx-segmented sx-scheme">
+              {#each [["", "Padrão"], [THEME_MINIMAL, "Minimalist"]] as [v, label]}
+                <button class:is-on={(config.theme === THEME_MINIMAL ? THEME_MINIMAL : "") === v} onclick={() => set("theme", v)}>{label}</button>
               {/each}
-            {:else}
-              <div class="desc">Nenhum snippet em <code>.silex/snippets</code>.</div>
-            {/if}
-            <button class="sx-link-btn" onclick={onopenthemes}>Abrir pasta de temas e snippets</button>
+            </div>
           </div>
         </div>
-        <div class="sx-group-foot">Temas ficam em <code>.silex/themes</code>. Temas CSS do Obsidian colocados lá também aplicam as cores e as fontes deles.</div>
       {:else if section === "editor"}
         <h2>Editor</h2>
         <div class="sx-group">

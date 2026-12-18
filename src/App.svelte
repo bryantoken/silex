@@ -15,12 +15,12 @@
   import "./styles/silex.css";
   import "./styles/components.css";
   import "./styles/plugins.css";
-  import "./styles/velocity.css";
+  import "./styles/minimal.css";
   import { invoke, convertFileSrc } from "@tauri-apps/api/core";
   import { openFile as openDialog } from "./lib/dialogs";
   import { openUrl, openPath, revealItemInDir } from "@tauri-apps/plugin-opener";
   import { SvelteSet } from "svelte/reactivity";
-  import { onMount, tick } from "svelte";
+  import { onMount, tick, untrack } from "svelte";
   import type { EditorView } from "@codemirror/view";
   import Editor, { resetEditorStates, renameEditorState, dropEditorState } from "./lib/editor/Editor.svelte";
   import { connectPropertyTypes } from "./lib/editor/widgets";
@@ -31,14 +31,15 @@
   import { popupMenu, type MenuEntry } from "./lib/menu";
   import { installSelects } from "./lib/selects";
   import { applyAppearance } from "./lib/appearance";
+  import { wallpaperUrl } from "./lib/wallpapers";
   import { fileKind, KIND_ICON } from "./lib/viewers/kinds";
   import Icon from "./lib/components/Icon.svelte";
   import Logo from "./lib/components/Logo.svelte";
+  import Wordmark from "./lib/components/Wordmark.svelte";
   import Palette, { type PaletteItem } from "./lib/components/Palette.svelte";
   import Settings, {
     type VaultConfig,
     type PluginInfo,
-    type Appearance,
     type HotkeyCommand,
   } from "./lib/components/Settings.svelte";
   import { comboOf, showCombo } from "./lib/hotkeys";
@@ -94,6 +95,7 @@
     snippets: [],
     plugins: [],
     accent_hue: 214,
+    accent: "",
     color_scheme: "dark",
     font_size: 16,
     line_width: 720,
@@ -115,7 +117,54 @@
   let tree = $state<FolderNode | null>(null);
   let notes = $state<GraphNote[]>([]);
   let config = $state<VaultConfig>({ ...DEFAULT_CONFIG });
-  let appearance = $state<Appearance>({ themes: [], snippets: [], dir: "" });
+  /** Modo foco: só o texto na tela (no Minimalist, as barras aparecem sob o mouse) */
+  let focusMode = $state(localStorage.getItem("silex.focus") === "1");
+  /** No modo foco, a barra lateral só aparece flutuando, aberta pelo trilho */
+  let focusSide = $state(false);
+  $effect(() => {
+    if (!focusMode) focusSide = false;
+  });
+  // Abrir um arquivo fecha o painel flutuante
+  $effect(() => {
+    void activePath;
+    untrack(() => (focusSide = false));
+  });
+  $effect(() => {
+    if (!focusSide) return;
+    const close = (e: Event) => {
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !(e.target as HTMLElement).closest?.(".sx-sidebar, .sx-rail, .sx-menu, .sx-overlay")) focusSide = false;
+    };
+    window.addEventListener("pointerdown", close, true);
+    window.addEventListener("keydown", close);
+    return () => {
+      window.removeEventListener("pointerdown", close, true);
+      window.removeEventListener("keydown", close);
+    };
+  });
+  /** Botão do trilho para um painel da barra lateral (no foco, abre/fecha o painel flutuante) */
+  function railPanel(p: "files" | "search") {
+    if (focusMode) {
+      if (focusSide && sidebarOpen && panel === p) focusSide = false;
+      else if (p === "search") openSearch();
+      else {
+        sidebarOpen = true;
+        panel = p;
+        focusSide = true;
+      }
+      return;
+    }
+    if (p === "search") openSearch();
+    else if (sidebarOpen && panel === "files") sidebarOpen = false;
+    else {
+      sidebarOpen = true;
+      panel = "files";
+    }
+  }
+  $effect(() => {
+    try {
+      localStorage.setItem("silex.focus", focusMode ? "1" : "0");
+    } catch {}
+  });
   let plugins = $state<PluginInfo[]>([]);
   const expanded = new SvelteSet<string>();
   let selectedFolder = $state<string | null>(null);
@@ -406,11 +455,8 @@
       toast = null;
       showVaults = false;
       vaults = await invoke<SavedVault[]>("list_vaults");
-      await applyAppearance(config);
-      [plugins, appearance] = await Promise.all([
-        invoke<PluginInfo[]>("list_plugins"),
-        invoke<Appearance>("list_appearance"),
-      ]);
+      applyAppearance(config);
+      plugins = await invoke<PluginInfo[]>("list_plugins");
       notes = await invoke<GraphNote[]>("index_vault");
       docketAgendar(0);
     } catch (e) {
@@ -441,7 +487,7 @@
       plugins = await invoke<PluginInfo[]>("save_vault_config", { config: next });
       // A Mesa também espelha a configuração em Mesa/Core/Configuracao.md (como o original)
       if (mesaChanged && enabledCore(next).has("mesa")) await invoke("mesa_save_settings", { settings: pluginSettings(next, "mesa") });
-      await applyAppearance(next);
+      applyAppearance(next);
     } catch (e) {
       fail(e);
     }
@@ -1246,6 +1292,7 @@
   async function openSearch() {
     sidebarOpen = true;
     panel = "search";
+    if (focusMode) focusSide = true;
     await tick();
     searchInput?.focus();
     searchInput?.select();
@@ -1293,6 +1340,26 @@
   // Galeria (imagens) e Documentos (o que não é nota nem imagem), a partir da árvore já carregada
   const libItem = (f: FileNode) => ({ path: f.path, rel: relative(f.path).replace(/\\/g, "/"), name: f.name });
   let homeCfg = $derived(pluginSettings<any>(config, "home"));
+  // Wallpaper do Início: a pasta das imagens próprias precisa ser liberada antes de carregar
+  let wallpaperReady = $state(false);
+  invoke("wallpaper_ready").then(() => (wallpaperReady = true)).catch(() => {});
+  let homeWallpaper = $derived.by(() => {
+    const v: string = homeCfg.wallpaper ?? "";
+    if (!v || (!v.startsWith("builtin:") && !wallpaperReady)) return null;
+    return wallpaperUrl(v);
+  });
+  function setHomeWallpaper(v: string) {
+    updateConfig({ ...config, plugin_settings: { ...config.plugin_settings, home: { ...homeCfg, wallpaper: v } } });
+  }
+  async function pickHomeWallpaper() {
+    const file = await openDialog({ title: "Escolher wallpaper", filters: [{ name: "Imagens", extensions: ["jpg", "jpeg", "png", "webp", "gif", "bmp"] }] });
+    if (typeof file !== "string") return;
+    try {
+      setHomeWallpaper(await invoke<string>("import_wallpaper", { path: file }));
+    } catch (e) {
+      fail(e);
+    }
+  }
   let noteItems = $derived(files.filter((f) => /\.md$/i.test(f.name) && fileKind(f.path) === "markdown").map((f) => ({ ...libItem(f), name: stem(f.name) })));
   let recentItems = $derived.by(() => {
     const byPath = new Map(noteItems.map((n) => [n.path, n]));
@@ -1728,6 +1795,7 @@
         } },
       { id: "source", title: livePreview ? "Mudar para modo fonte (Markdown cru)" : "Mudar para visualização ao vivo", hotkey: "Ctrl+E", icon: "code", when: hasNote, run: () => (livePreview = !livePreview) },
       { id: "sidebar", title: "Alternar barra lateral", hotkey: "Ctrl+B", icon: "sidebar", run: () => (sidebarOpen = !sidebarOpen) },
+      { id: "focus", title: focusMode ? "Sair do modo foco" : "Entrar no modo foco", hotkey: "Ctrl+Alt+F", icon: "target", run: () => (focusMode = !focusMode) },
       { id: "outline", title: "Mostrar sumário da nota", hotkey: "Ctrl+Shift+U", icon: "list", when: hasNote, run: openOutline },
       { id: "fold.toggle", title: "Retrair/expandir seção ou lista no cursor", icon: "collapse", when: hasNote, run: () => {
           const v = view();
@@ -2065,20 +2133,21 @@
 {/snippet}
 
 {#if booting}
-  <div class="sx-boot"><Logo size={64} /></div>
+  <div class="sx-boot"><Logo size={64} glyph /></div>
 {:else}
-  <div class="sx-app" class:has-chat-side={chatMode === "side" && core.has("chat")}>
+  <div class="sx-app" class:is-focus={focusMode} class:has-float-side={focusMode && focusSide && sidebarOpen} class:has-chat-side={chatMode === "side" && core.has("chat")}>
     <nav class="sx-rail" aria-label="Ações">
       <button class="sx-rail-brand" title="Cofres" onclick={() => (showVaults = true)}><Logo size={26} glyph /></button>
+      <button class="icon-btn sx-rail-focus is-on" title="Sair do modo foco (Ctrl+Alt+F)" onclick={() => (focusMode = false)}><Icon name="target" /></button>
       <button
         class="icon-btn"
-        class:is-on={sidebarOpen && panel === "files"}
+        class:is-on={sidebarOpen && panel === "files" && (!focusMode || focusSide)}
         title="Arquivos (Ctrl+B)"
-        onclick={() => (sidebarOpen && panel === "files" ? (sidebarOpen = false) : ((sidebarOpen = true), (panel = "files")))}
+        onclick={() => railPanel("files")}
       >
         <Icon name="sidebar" />
       </button>
-      <button class="icon-btn" class:is-on={sidebarOpen && panel === "search"} title="Buscar no cofre (Ctrl+Shift+F)" onclick={openSearch}>
+      <button class="icon-btn" class:is-on={sidebarOpen && panel === "search" && (!focusMode || focusSide)} title="Buscar no cofre (Ctrl+Shift+F)" onclick={() => railPanel("search")}>
         <Icon name="search" />
       </button>
       {#if core.has("home")}
@@ -2105,6 +2174,7 @@
 
     {#if sidebarOpen}
       <aside class="sx-sidebar" style:width="{sidebarWidth}px">
+        <div class="sx-sidebar-brand" data-tauri-drag-region><Wordmark height={16} /></div>
         <div class="sx-sidebar-head" data-tauri-drag-region>
           <div class="sx-segmented sx-sidetabs" role="tablist">
             <button role="tab" title="Arquivos" aria-selected={panel === "files"} class:is-on={panel === "files"} onclick={() => (panel = "files")}>
@@ -2282,7 +2352,11 @@
         <div class="sx-tabbar-fill" data-tauri-drag-region></div>
       </div>
 
-      <section class="sx-canvas">
+      <section
+        class="sx-canvas"
+        class:has-wallpaper={activePath === HOME && !!homeWallpaper}
+        style:--sx-wallpaper={activePath === HOME && homeWallpaper ? `url("${homeWallpaper}")` : null}
+      >
         <header class="sx-view-head" data-tauri-drag-region>
           <div class="sx-view-nav">
             <button class="icon-btn sm" title="Voltar (Alt+←)" disabled={activeTab.index <= 0} onclick={() => navigate(-1)}>
@@ -2315,6 +2389,9 @@
             counts={{ images: galleryItems.length, docs: docItems.length }}
             clock={homeCfg.clock}
             ai={core.has("chat")}
+            wallpaper={homeCfg.wallpaper ?? ""}
+            onwallpaper={setHomeWallpaper}
+            onpickwallpaper={pickHomeWallpaper}
             onopen={(p, n) => openFile(p, n)}
             onview={(v) => openFile(v === "gallery" ? GALLERY : DOCS)}
             onai={() => setChatMode("full")}
@@ -2575,13 +2652,11 @@
 {#if settingsOpen && tree}
   <Settings
     {config}
-    {appearance}
     {plugins}
     vaultName={tree.name}
     onconfig={updateConfig}
     oninstall={installPlugin}
     onopenplugins={() => invoke<string>("plugins_dir").then(openPath).catch(fail)}
-    onopenthemes={() => appearance.dir && openPath(appearance.dir).catch(fail)}
     commands={hotkeyCommands}
     version={appVersion}
     onvaults={() => ((settingsOpen = false), (showVaults = true))}
